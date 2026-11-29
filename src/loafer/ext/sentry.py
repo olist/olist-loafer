@@ -1,6 +1,6 @@
 import warnings
 from types import EllipsisType
-from typing import overload
+from typing import Any, overload
 
 import sentry_sdk
 
@@ -14,11 +14,11 @@ def sentry_handler(*, delete_message: bool = False) -> ErrorHandler: ...
 
 @overload
 @deprecated("delete_message as a positional argument is deprecated.")
-def sentry_handler(sdk_or_hub: sentry_sdk.Hub, should_delete: bool = False, /) -> ErrorHandler: ...  # noqa: FBT001, FBT002
+def sentry_handler(sdk_or_hub: Any, should_delete: bool = False, /) -> ErrorHandler: ...  # noqa: FBT001, FBT002
 
 
 def sentry_handler(
-    sdk_or_hub: sentry_sdk.Hub | None = None,
+    sdk_or_hub: Any = None,
     should_delete: bool | EllipsisType = ...,  # noqa: FBT001
     /,
     *,
