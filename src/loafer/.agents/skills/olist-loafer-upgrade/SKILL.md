@@ -140,10 +140,19 @@ For each entry point:
    the client, builds the routes and awaits `dispatch_providers()`. Move
    `workers` and `queue_size` to `LoaferDispatcher`, which also takes
    `worker_timeout`.
-4. `LoaferManager` stopped quietly on `SIGINT` and `SIGTERM`; keep that with
+4. Create the shared client with `AioConfig(max_pool_connections=...)` of at
+   least the number of routes using it plus `workers` (per client, when the
+   routes are grouped into several clients). Each route had its own clients
+   before; now they share one pool, which has 10 connections by default.
+   Each route holds a connection during its `ReceiveMessage` long poll (up to
+   20 seconds) and each worker needs one to delete its message, so a smaller
+   pool stalls deletes and fetches behind the long polls. A handler using the
+   same client runs in its worker before the delete and needs no extra
+   connection, unless it makes concurrent requests.
+5. `LoaferManager` stopped quietly on `SIGINT` and `SIGTERM`; keep that with
    `signal.signal(signal.SIGTERM, ...)` and by suppressing
    `CancelledError` and `KeyboardInterrupt` around `asyncio.run`, as below.
-5. `run(forever=False)` becomes `dispatch_providers(forever=False)`, and
+6. `run(forever=False)` becomes `dispatch_providers(forever=False)`, and
    `run(debug=True)` becomes `asyncio.run(main(), debug=True)`.
 
 Before:
@@ -188,10 +197,14 @@ import asyncio
 import contextlib
 import signal
 
+from aiobotocore.config import AioConfig
 from aiobotocore.session import get_session
 from loafer.dispatchers import LoaferDispatcher
 
 from .routes import create_routes
+
+WORKERS = 10
+ROUTES = 2  # how many routes create_routes() returns
 
 
 async def main() -> None:
@@ -201,8 +214,10 @@ async def main() -> None:
     assert task is not None
     signal.signal(signal.SIGTERM, lambda *_: loop.call_soon_threadsafe(task.cancel))
 
-    async with get_session().create_client("sqs") as sqs_client:
-        dispatcher = LoaferDispatcher(create_routes(sqs_client), workers=10, queue_size=100)
+    # One connection per route and one per worker
+    config = AioConfig(max_pool_connections=ROUTES + WORKERS)
+    async with get_session().create_client("sqs", config=config) as sqs_client:
+        dispatcher = LoaferDispatcher(create_routes(sqs_client), workers=WORKERS, queue_size=100)
         try:
             await dispatcher.dispatch_providers()
         finally:

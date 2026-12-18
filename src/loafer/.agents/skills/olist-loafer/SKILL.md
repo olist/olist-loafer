@@ -18,8 +18,9 @@ olist-loafer library itself unless the user asks to change the library.
   subscribed to an SNS topic, `loafer.ext.aws.routes.SNSQueueRoute`. See
   [Routes](#routes).
 - Run the service: `await loafer.dispatchers.LoaferDispatcher(routes).dispatch_providers()`
-  under `asyncio.run`, with one aiobotocore SQS client shared by every route.
-  See [Running](#running).
+  under `asyncio.run`, with one aiobotocore SQS client shared by every route,
+  its `max_pool_connections` sized for the routes plus the workers. See
+  [Running](#running).
 - A handler receives `(message, metadata)` and returns `True` to delete the
   message from the queue, or `False` to leave it there. See
   [Handlers](#handlers).
@@ -139,6 +140,7 @@ import asyncio
 import contextlib
 import signal
 
+from aiobotocore.config import AioConfig
 from aiobotocore.session import get_session
 from loafer.dispatchers import LoaferDispatcher
 from loafer.ext.aws.routes import SQSRoute
@@ -151,7 +153,10 @@ async def main() -> None:
     assert task is not None
     signal.signal(signal.SIGTERM, lambda *_: loop.call_soon_threadsafe(task.cancel))
 
-    async with get_session().create_client("sqs") as sqs_client:
+    workers = 10
+    # One connection per route (2 here) and one per worker
+    config = AioConfig(max_pool_connections=2 + workers)
+    async with get_session().create_client("sqs", config=config) as sqs_client:
         routes = [
             SQSRoute(
                 "orders-queue",
@@ -164,7 +169,7 @@ async def main() -> None:
                 handler=handle_refund,
             ),
         ]
-        dispatcher = LoaferDispatcher(routes, workers=10, queue_size=100)
+        dispatcher = LoaferDispatcher(routes, workers=workers, queue_size=100)
         try:
             await dispatcher.dispatch_providers()
         finally:
@@ -177,6 +182,13 @@ if __name__ == "__main__":
         asyncio.run(main())
 ```
 
+- Size the shared client's pool with `AioConfig(max_pool_connections=...)`:
+  at least the number of routes plus `workers`. Each route holds a
+  connection during its `ReceiveMessage` long poll (up to 20 seconds) and
+  each worker needs one to delete its message; with the default pool of 10,
+  deletes and fetches stall behind the long polls once they need more. A
+  handler using the same client runs in its worker before the delete and
+  needs no extra connection, unless it makes concurrent requests.
 - Build the routes inside the `async with` block, in a function that takes
   the client (and any other shared client, such as an HTTP client for the
   handlers), so that they never outlive it.
