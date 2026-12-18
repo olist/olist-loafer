@@ -170,6 +170,9 @@ disabled with older releases.
   aiobotocore directly, must inject it itself, with
   `opentelemetry.propagate.inject` into a dict sent as `String` message
   attributes.
+- SQS and SNS count the message attributes in the size of the message: a
+  message close to the maximum size, or published with a large baggage, may
+  no longer fit once the trace context is sent with it.
 - A custom provider overrides `trace_attributes(message)`, returning the span
   attributes (at least `messaging.system.name` and `messaging.destination.name`),
   and `trace_carrier(message)`, returning the message headers that carry the

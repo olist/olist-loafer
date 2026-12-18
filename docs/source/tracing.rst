@@ -63,6 +63,9 @@ Publishing
 ``send <queue>`` or ``publish <topic>``, and send its trace context in the message
 attributes.
 
+SQS and SNS count the message attributes in the size of the message, so a message
+close to the maximum size, or published with a large baggage, may no longer fit.
+
 
 Custom providers
 ~~~~~~~~~~~~~~~~
