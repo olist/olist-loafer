@@ -1,6 +1,6 @@
 ---
 name: olist-loafer
-description: Official olist-loafer usage guidance. Use when writing, configuring or troubleshooting a loafer service, including SQSRoute and SNSQueueRoute, handlers and error handlers, message translators, custom providers, running LoaferDispatcher with a shared SQS client, the SQS and SNS handlers, and the Sentry error handler.
+description: Official olist-loafer usage guidance. Use when writing, configuring or troubleshooting a loafer service, including SQSRoute and SNSQueueRoute, handlers and error handlers, message translators, custom providers, running LoaferDispatcher with a shared SQS client, the SQS and SNS handlers, the Sentry error handler, and OpenTelemetry tracing.
 ---
 
 # olist-loafer
@@ -28,6 +28,9 @@ olist-loafer library itself unless the user asks to change the library.
   `loafer.exceptions.DeleteMessage`.
 - Report failures to Sentry: `loafer.ext.sentry.sentry_handler()`, with the
   `olist-loafer[sentry]` extra. See [Error handlers](#error-handlers).
+- Trace every message with OpenTelemetry: install the
+  `olist-loafer[opentelemetry]` extra and configure the OpenTelemetry SDK.
+  See [Tracing](#tracing).
 - Forward messages to another queue or topic:
   `loafer.ext.aws.handlers.SQSHandler` and `SNSHandler`.
 - Type-check the aiobotocore clients loafer accepts: install
@@ -129,6 +132,49 @@ report_error = sentry_handler(delete_message=False)
 
 `sentry_handler` sends the exception to Sentry, with the message as extra
 data, and returns `delete_message`, which is keyword-only.
+
+## Tracing
+
+With the `olist-loafer[opentelemetry]` extra installed, loafer traces messages
+through the OpenTelemetry API, with no code to change. Configure the
+OpenTelemetry SDK (tracer provider, exporter, propagators) in the application
+as usual; without an SDK, no span is recorded. Tracing is enabled whenever
+`opentelemetry-api` 1.46+ and `opentelemetry-semantic-conventions` 0.67b0+
+can be imported, even when another package installed them, and stays
+disabled with older releases.
+
+- Every message is processed in a `process <queue>` span of kind `CONSUMER`,
+  covering the handler, the error handler and the deletion of the message.
+  It is the current span while the handler runs, sync or async.
+- The span has `messaging.system.name` (`aws.sqs`), `messaging.destination.name`,
+  `messaging.operation.name` and `messaging.operation.type` (`process`),
+  `messaging.message.id` and `aws.sqs.queue.url`, following the semantic
+  conventions for messaging, which are not stable yet.
+- An exception from the handler, or its cancellation (as by `worker_timeout`),
+  sets `error.type` and the `ERROR` status. `DeleteMessage` and returning
+  `False` do not.
+- When the message carries a trace context, the span is a child of (and
+  linked to) the span that published it, so one trace follows the message.
+  The context is read from the SQS message attributes, or from the SNS
+  envelope for an SNS subscription without raw message delivery.
+- To receive that context, `SQSProvider` adds the propagation fields
+  (`traceparent`, `tracestate` and `baggage` by default) to the
+  `MessageAttributeNames` of `ReceiveMessage`, so they also show up in the
+  handler's metadata.
+- The publisher must send the context in the message attributes.
+  `SQSHandler` and `SNSHandler` do, publishing in a `send <queue>` or
+  `publish <topic>` span of kind `PRODUCER`. The OpenTelemetry
+  instrumentation of botocore (which also covers aiobotocore) only does it
+  for SNS `Publish`, and the instrumentation of `boto3sqs` for SQS sends made
+  with boto3. Any other publisher, such as code calling `send_message` with
+  aiobotocore directly, must inject it itself, with
+  `opentelemetry.propagate.inject` into a dict sent as `String` message
+  attributes.
+- A custom provider overrides `trace_attributes(message)`, returning the span
+  attributes (at least `messaging.system.name` and `messaging.destination.name`),
+  and `trace_carrier(message)`, returning the message headers that carry the
+  trace context. Both default to empty: the span is then named after the
+  route and starts a new trace.
 
 ## Running
 

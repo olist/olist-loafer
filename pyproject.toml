@@ -32,6 +32,10 @@ dependencies = [
 dynamic = ["version"]
 
 [project.optional-dependencies]
+opentelemetry = [
+  "opentelemetry-api (>=1.46)",
+  "opentelemetry-semantic-conventions (>=0.67b0)",
+]
 sentry = ["sentry-sdk (>=2.0)"]
 
 [project.urls]
@@ -45,6 +49,7 @@ Source = "https://github.com/olist/olist-loafer"
 dev = [
   "coverage[toml] (>=6.5)",
   "deptry",
+  "opentelemetry-sdk",
   "pre-commit",
   "pytest (>=9)",
   "pytest-asyncio",
@@ -98,7 +103,7 @@ exclude = ["/.agents", "/.claude", "/.github", "/docs"]
 source = "vcs"
 
 [tool.hatch.envs.default]
-features = ["sentry"]
+features = ["opentelemetry", "sentry"]
 dependency-groups = ["dev"]
 
 [tool.hatch.envs.hatch-check-code]
@@ -108,7 +113,7 @@ dependencies = ["ruff"]
 dependencies = ["ruff"]
 
 [tool.hatch.envs.hatch-check-types]
-features = ["sentry"]
+features = ["opentelemetry", "sentry"]
 dependencies = []
 dependency-groups = ["types"]
 
@@ -119,7 +124,7 @@ check = [
 ]
 
 [tool.hatch.envs.hatch-test]
-features = ["sentry"]
+features = ["opentelemetry", "sentry"]
 dependency-groups = ["dev"]
 
 [[tool.hatch.envs.hatch-test.matrix]]

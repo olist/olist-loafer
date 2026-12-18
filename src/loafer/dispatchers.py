@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias
 
 from asyncio_extensions import STOP, iterate_queue
 
+from . import _tracing
 from .exceptions import DeleteMessage
 from .routes import Route
 from .types import ExcInfo, Message
@@ -52,19 +53,21 @@ class LoaferDispatcher:
             raise
         except Exception as exc:
             logger.exception("%r", exc)  # noqa: TRY401
+            _tracing.record_error(exc)
             exc_info: ExcInfo = sys.exc_info()
             confirm_message = await route.error_handler(exc_info, message)
 
         return confirm_message
 
     async def _process_message(self, message: Message, route: Route) -> bool:
-        confirmation: bool = await self.dispatch_message(message, route)
-        provider: AbstractProvider = route.provider
-        if confirmation:
-            await provider.confirm_message(message)
-        else:
-            await provider.message_not_processed(message)
-        return confirmation
+        with _tracing.process_span(route, message):
+            confirmation: bool = await self.dispatch_message(message, route)
+            provider: AbstractProvider = route.provider
+            if confirmation:
+                await provider.confirm_message(message)
+            else:
+                await provider.message_not_processed(message)
+            return confirmation
 
     async def _fetch_messages(
         self,

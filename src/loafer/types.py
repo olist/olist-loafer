@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from types import TracebackType
 from typing import Any, Protocol, TypeAlias, TypedDict, runtime_checkable
 
@@ -8,6 +8,8 @@ ExcInfo: TypeAlias = tuple[type[BaseException], BaseException, TracebackType] | 
 
 Message = Any
 Metadata = Any
+
+SpanAttributes: TypeAlias = Mapping[str, str | bool | int | float]
 
 SyncErrorHandler: TypeAlias = Callable[[ExcInfo, Message], bool]
 AsyncErrorHandler: TypeAlias = Callable[[ExcInfo, Message], Awaitable[bool]]

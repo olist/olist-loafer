@@ -4,6 +4,8 @@ import json
 import logging
 from typing import TYPE_CHECKING, Any, Unpack, overload
 
+from loafer import _tracing
+
 from .bases import BaseSNSClient, BaseSQSClient, ClientOptions
 
 if TYPE_CHECKING:
@@ -12,11 +14,15 @@ if TYPE_CHECKING:
     from types_aiobotocore_sns import Client as SNSClient
     from types_aiobotocore_sns.type_defs import PublishResponseTypeDef
     from types_aiobotocore_sqs import Client as SQSClient
-    from types_aiobotocore_sqs.type_defs import SendMessageResultTypeDef
+    from types_aiobotocore_sqs.type_defs import MessageAttributeValueTypeDef, SendMessageResultTypeDef
 
     from loafer.types import Message, Metadata
 
 logger = logging.getLogger(__name__)
+
+
+def _message_attributes(carrier: dict[str, str]) -> dict[str, MessageAttributeValueTypeDef]:
+    return {name: {"DataType": "String", "StringValue": value} for name, value in carrier.items()}
 
 
 class SQSHandler(BaseSQSClient):
@@ -48,8 +54,19 @@ class SQSHandler(BaseSQSClient):
         logger.debug("publishing, queue=%s, message=%s", self.queue_name, message)
 
         queue_url = await self.get_queue_url(self.queue_name)
-        async with self.get_client() as client:
-            return await client.send_message(QueueUrl=queue_url, MessageBody=message)
+        with _tracing.send_span("send", self._trace_attributes(self.queue_name)) as carrier:
+            attributes = _message_attributes(carrier)
+            response: SendMessageResultTypeDef
+            async with self.get_client() as client:
+                if attributes:
+                    response = await client.send_message(
+                        QueueUrl=queue_url, MessageBody=message, MessageAttributes=attributes
+                    )
+                else:
+                    response = await client.send_message(QueueUrl=queue_url, MessageBody=message)
+
+            _tracing.set_message_id(response.get("MessageId"))
+            return response
 
     async def handle(self, message: Message, metadata: Metadata) -> bool:  # noqa: ARG002
         return bool(await self.publish(message))
@@ -85,8 +102,19 @@ class SNSHandler(BaseSNSClient):
         logger.debug("publishing, topic=%s, message=%s", topic_arn, message)
 
         msg = json.dumps({"default": message})
-        async with self.get_client() as client:
-            return await client.publish(TopicArn=topic_arn, MessageStructure="json", Message=msg)
+        with _tracing.send_span("publish", self._trace_attributes(topic_arn)) as carrier:
+            attributes = _message_attributes(carrier)
+            response: PublishResponseTypeDef
+            async with self.get_client() as client:
+                if attributes:
+                    response = await client.publish(
+                        TopicArn=topic_arn, MessageStructure="json", Message=msg, MessageAttributes=attributes
+                    )
+                else:
+                    response = await client.publish(TopicArn=topic_arn, MessageStructure="json", Message=msg)
+
+            _tracing.set_message_id(response.get("MessageId"))
+            return response
 
     async def handle(self, message: Message, metadata: Metadata) -> bool:  # noqa: ARG002
         return bool(await self.publish(message))
