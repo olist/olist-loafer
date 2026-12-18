@@ -6,9 +6,15 @@ from concurrent.futures import CancelledError
 from contextlib import suppress
 from typing import Any
 
+from ._compat import deprecated
+
 logger = logging.getLogger(__name__)
 
 
+@deprecated(
+    "LoaferRunner is deprecated: run LoaferDispatcher.dispatch_providers() with asyncio.run(), "
+    "sharing one aiobotocore SQS client between the routes."
+)
 class LoaferRunner:
     def __init__(self, on_stop_callback: Callable[[], Any] | None = None) -> None:
         self._on_stop_callback: Callable[[], Any] | None = on_stop_callback

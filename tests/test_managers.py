@@ -9,10 +9,20 @@ from loafer.managers import LoaferManager
 from loafer.routes import Route
 from loafer.runners import LoaferRunner
 
+pytestmark = pytest.mark.filterwarnings("ignore:LoaferManager is deprecated:DeprecationWarning")
+
 
 @pytest.fixture
 def dummy_route(dummy_provider):
     return Route(dummy_provider, handler=mock.Mock())
+
+
+@pytest.mark.filterwarnings("error")
+def test_deprecated():
+    with pytest.warns(DeprecationWarning, match="LoaferManager is deprecated") as record:
+        LoaferManager(routes=[])
+
+    assert len(record) == 1
 
 
 def test_dispatcher(dummy_route):

@@ -1,6 +1,6 @@
 ---
 name: olist-loafer-upgrade
-description: Upgrade guidance for olist-loafer. Use when upgrading a project to a newer olist-loafer release, or when fixing code broken or warned about by such an upgrade, such as calls to the Sentry error handler sentry_handler.
+description: Upgrade guidance for olist-loafer. Use when upgrading a project to a newer olist-loafer release, or when fixing code broken or warned about by such an upgrade, such as calls to the Sentry error handler sentry_handler or uses of LoaferManager.
 ---
 
 # olist-loafer upgrade
@@ -42,3 +42,107 @@ default_handler = sentry_handler()
 ```
 
 Keep `sentry_sdk.init(...)` where it is.
+
+### `LoaferManager` and `LoaferRunner` are deprecated
+
+`loafer.managers.LoaferManager` and `loafer.runners.LoaferRunner` emit a
+`DeprecationWarning` and will be removed in the next major release. Run
+`LoaferDispatcher.dispatch_providers()` with `asyncio.run` instead, and pass
+one aiobotocore SQS client to every route: without a `client`, each route
+creates and closes a new client for every `ReceiveMessage`, `DeleteMessage`
+and other request it makes, while a shared client keeps one connection pool
+for the whole service.
+
+Find the affected code with
+`grep -rnE "LoaferManager|LoaferRunner|loafer\.(managers|runners)" --include=*.py .`.
+For each entry point:
+
+1. Turn the routes, usually a module-level list, into a function that takes
+   the SQS client, and pass `{"client": sqs_client, ...}` as the
+   `provider_options` of every `SQSRoute` and `SNSQueueRoute`, merged with
+   the options they already had. Routes that set their own credentials,
+   region or `endpoint_url` need a client created with those options; group
+   routes by configuration and open one client per group.
+2. Pass `client=` to `SQSHandler` and `SNSHandler` too (an SNS client for
+   `SNSHandler`).
+3. Replace `LoaferManager(routes, ...).run()` with an async `main` that opens
+   the client, builds the routes and awaits `dispatch_providers()`. Move
+   `workers` and `queue_size` to `LoaferDispatcher`, which also takes
+   `worker_timeout`.
+4. `LoaferManager` stopped quietly on `SIGINT` and `SIGTERM`; keep that with
+   `signal.signal(signal.SIGTERM, ...)` and by suppressing
+   `CancelledError` and `KeyboardInterrupt` around `asyncio.run`, as below.
+5. `run(forever=False)` becomes `dispatch_providers(forever=False)`, and
+   `run(debug=True)` becomes `asyncio.run(main(), debug=True)`.
+
+Before:
+
+```python
+# routes.py
+from loafer.ext.aws.routes import SNSQueueRoute, SQSRoute
+
+routes = [
+    SQSRoute("orders-queue", {"options": {"WaitTimeSeconds": 20}}, handler=handle_order),
+    SNSQueueRoute("events-queue", handler=handle_event),
+]
+
+# __main__.py
+from loafer.managers import LoaferManager
+
+from .routes import routes
+
+LoaferManager(routes, workers=10, queue_size=100).run()
+```
+
+After:
+
+```python
+# routes.py
+from loafer.ext.aws.routes import SNSQueueRoute, SQSRoute
+
+
+def create_routes(sqs_client):
+    return [
+        SQSRoute(
+            "orders-queue",
+            {"client": sqs_client, "options": {"WaitTimeSeconds": 20}},
+            handler=handle_order,
+        ),
+        SNSQueueRoute("events-queue", {"client": sqs_client}, handler=handle_event),
+    ]
+
+
+# __main__.py
+import asyncio
+import contextlib
+import signal
+
+from aiobotocore.session import get_session
+from loafer.dispatchers import LoaferDispatcher
+
+from .routes import create_routes
+
+
+async def main() -> None:
+    # Stop on SIGTERM, as LoaferManager did; asyncio.run handles SIGINT
+    loop = asyncio.get_running_loop()
+    task = asyncio.current_task()
+    assert task is not None
+    signal.signal(signal.SIGTERM, lambda *_: loop.call_soon_threadsafe(task.cancel))
+
+    async with get_session().create_client("sqs") as sqs_client:
+        dispatcher = LoaferDispatcher(create_routes(sqs_client), workers=10, queue_size=100)
+        try:
+            await dispatcher.dispatch_providers()
+        finally:
+            dispatcher.stop()
+
+
+# LoaferManager exited with status 0 on a signal: do not report the stop as an error
+with contextlib.suppress(asyncio.CancelledError, KeyboardInterrupt):
+    asyncio.run(main())
+```
+
+In tests, replace `LoaferManager(routes).run(forever=False)` with
+`await LoaferDispatcher(routes).dispatch_providers(forever=False)` in an async
+test.

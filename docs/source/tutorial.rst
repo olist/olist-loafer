@@ -37,21 +37,38 @@ The ``routes.py``::
     from loafer.ext.aws.routes import SQSRoute
     from .handlers import print_handler, error_handler
 
+
     # assuming a queue named "loafer-test"
-    routes = (
-        SQSRoute('loafer-test', {'options': {'WaitTimeSeconds': 3}},
-                 handler=print_handler,
-                 error_handler=error_handler),
-    )
+    def create_routes(sqs_client):
+        return [
+            SQSRoute('loafer-test', {'client': sqs_client, 'options': {'WaitTimeSeconds': 3}},
+                     handler=print_handler,
+                     error_handler=error_handler),
+        ]
 
 
 The ``__main__.py``::
 
-    from loafer.managers import LoaferManager
-    from .routes import routes
+    import asyncio
 
-    manager = LoaferManager(routes=routes)
-    manager.run()
+    from aiobotocore.session import get_session
+    from loafer.dispatchers import LoaferDispatcher
+    from .routes import create_routes
+
+
+    async def main():
+        # one SQS client, shared by every route
+        async with get_session().create_client('sqs') as sqs_client:
+            dispatcher = LoaferDispatcher(create_routes(sqs_client))
+            try:
+                await dispatcher.dispatch_providers()
+            finally:
+                dispatcher.stop()
+
+
+    asyncio.run(main())
+
+See :doc:`managers` for how to stop on ``SIGTERM`` and tune the dispatcher.
 
 
 To execute::

@@ -13,8 +13,9 @@ macOS. Windows is not supported: `LoaferRunner` relies on `loop.add_signal_handl
 
 - Application code lives in `src/loafer/` (the distribution is `olist-loafer`, the
   package is `loafer`):
-  - `managers.py`, `runners.py` and `dispatchers.py` run the event loop, fetch messages
-    from every route and dispatch them to a pool of workers.
+  - `dispatchers.py` fetches messages from every route and dispatches them to a pool of
+    workers. `managers.py` and `runners.py` run it in their own event loop, and are
+    deprecated.
   - `routes.py`, `providers.py` and `message_translators.py` define the generic `Route`,
     `AbstractProvider` and `AbstractMessageTranslator`; `types.py` holds the shared type
     aliases and protocols.
