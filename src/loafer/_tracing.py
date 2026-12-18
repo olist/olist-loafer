@@ -7,6 +7,7 @@ that has every attribute used here.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
@@ -72,15 +73,25 @@ def record_error(exc: BaseException) -> None:
 
     exc_type = type(exc)
     module = exc_type.__module__
-    span.record_exception(exc)
     name = exc_type.__qualname__
     span.set_attribute(ERROR_TYPE, name if module == "builtins" else f"{module}.{name}")
-    span.set_status(trace.Status(trace.StatusCode.ERROR, str(exc)))
+    # An exception that cannot be described, such as one whose __str__ raises, still fails the span.
+    try:
+        span.record_exception(exc)
+        description = str(exc)
+    except Exception:
+        logger.exception("error recording the exception in the span")
+        description = None
+    span.set_status(trace.Status(trace.StatusCode.ERROR, description))
 
 
-def set_message_id(message_id: str | None) -> None:
-    """Set the id of the message on the current span."""
-    if ENABLED and message_id:
+def set_message_id(response: object) -> None:
+    """Set the id of the message on the current span, from the *response* to its publishing."""
+    if not ENABLED or not isinstance(response, Mapping):
+        return
+
+    message_id = response.get("MessageId")
+    if isinstance(message_id, str):
         trace.get_current_span().set_attribute(MESSAGING_MESSAGE_ID, message_id)
 
 

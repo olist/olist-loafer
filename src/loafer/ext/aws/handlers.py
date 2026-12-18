@@ -65,7 +65,7 @@ class SQSHandler(BaseSQSClient):
                 else:
                     response = await client.send_message(QueueUrl=queue_url, MessageBody=message)
 
-            _tracing.set_message_id(response.get("MessageId"))
+            _tracing.set_message_id(response)
             return response
 
     async def handle(self, message: Message, metadata: Metadata) -> bool:  # noqa: ARG002
@@ -113,7 +113,7 @@ class SNSHandler(BaseSNSClient):
                 else:
                     response = await client.publish(TopicArn=topic_arn, MessageStructure="json", Message=msg)
 
-            _tracing.set_message_id(response.get("MessageId"))
+            _tracing.set_message_id(response)
             return response
 
     async def handle(self, message: Message, metadata: Metadata) -> bool:  # noqa: ARG002
