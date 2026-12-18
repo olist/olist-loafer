@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logging
 
 # Set up logging to ``/dev/null`` like a library is supposed to.

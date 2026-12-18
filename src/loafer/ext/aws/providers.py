@@ -1,20 +1,26 @@
+from __future__ import annotations
+
 import logging
-from collections.abc import Iterable
-from typing import Any, Unpack, overload
+from typing import TYPE_CHECKING, Any, Unpack, overload
 
 import botocore.exceptions
-from types_aiobotocore_sqs import Client as SQSClient
-from types_aiobotocore_sqs.type_defs import (
-    ReceiveMessageRequestQueueReceiveMessagesTypeDef,
-    ReceiveMessageResultTypeDef,
-)
 
 from loafer._compat import override
 from loafer.exceptions import ProviderError
 from loafer.providers import AbstractProvider
-from loafer.types import Message
 
 from .bases import BaseSQSClient, ClientOptions
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from types_aiobotocore_sqs import Client as SQSClient
+    from types_aiobotocore_sqs.type_defs import (
+        ReceiveMessageRequestQueueReceiveMessagesTypeDef,
+        ReceiveMessageResultTypeDef,
+    )
+
+    from loafer.types import Message
 
 logger = logging.getLogger(__name__)
 

@@ -1,7 +1,8 @@
+from __future__ import annotations
+
 import asyncio
 import logging
 import sys
-from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Any, TypeAlias
 
 from asyncio_extensions import STOP, iterate_queue
@@ -11,6 +12,8 @@ from .routes import Route
 from .types import ExcInfo, Message
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+
     from loafer.providers import AbstractProvider
 
 logger: logging.Logger = logging.getLogger(__name__)

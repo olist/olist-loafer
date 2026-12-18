@@ -1,14 +1,19 @@
-from contextlib import AbstractAsyncContextManager, nullcontext
-from typing import TYPE_CHECKING, Any, Generic, Literal, NotRequired, TypedDict, TypeVar, Unpack, cast, overload
+from __future__ import annotations
 
-from aiobotocore.session import AioSession, get_session
-from types_aiobotocore_sns import Client as SNSClient
-from types_aiobotocore_sqs import Client as SQSClient
+__lazy_modules__ = ["aiobotocore.session"]
+
+from contextlib import AbstractAsyncContextManager, nullcontext
+from typing import TYPE_CHECKING, Any, Generic, Literal, TypedDict, TypeVar, Unpack, cast, overload
+
+from aiobotocore.session import get_session
 
 if TYPE_CHECKING:
+    from aiobotocore.session import AioSession
+    from types_aiobotocore_sns import Client as SNSClient
+    from types_aiobotocore_sqs import Client as SQSClient
     from types_aiobotocore_sqs.type_defs import GetQueueUrlResultTypeDef
 
-ClientT = TypeVar("ClientT", SNSClient, SQSClient)
+ClientT = TypeVar("ClientT", "SNSClient", "SQSClient")
 
 DEFAULT_SESSION = None
 
@@ -26,15 +31,15 @@ def get_default_session() -> AioSession:
     return DEFAULT_SESSION
 
 
-class ClientOptions(TypedDict):
-    api_version: NotRequired[str | None]
-    aws_access_key_id: NotRequired[str | None]
-    aws_secret_access_key: NotRequired[str | None]
-    aws_session_token: NotRequired[str | None]
-    endpoint_url: NotRequired[str | None]
-    region_name: NotRequired[str | None]
-    use_ssl: NotRequired[bool]
-    verify: NotRequired[str | bool | None]
+class ClientOptions(TypedDict, total=False):
+    api_version: str | None
+    aws_access_key_id: str | None
+    aws_secret_access_key: str | None
+    aws_session_token: str | None
+    endpoint_url: str | None
+    region_name: str | None
+    use_ssl: bool
+    verify: str | bool | None
 
 
 class _BotoClient(Generic[ClientT]):
@@ -72,7 +77,7 @@ class _BotoClient(Generic[ClientT]):
         )
 
 
-class BaseSQSClient(_BotoClient[SQSClient]):
+class BaseSQSClient(_BotoClient["SQSClient"]):
     boto_service_name = "sqs"
 
     @overload
@@ -99,7 +104,7 @@ class BaseSQSClient(_BotoClient[SQSClient]):
         return self._cached_queue_urls[queue]
 
 
-class BaseSNSClient(_BotoClient[SNSClient]):
+class BaseSNSClient(_BotoClient["SNSClient"]):
     boto_service_name = "sns"
 
     async def get_topic_arn(self, topic: str) -> str:
