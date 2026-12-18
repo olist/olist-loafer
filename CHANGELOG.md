@@ -18,6 +18,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Depend on `asyncio-extensions` to run synchronous handlers and to stop the dispatcher workers.
 
+### Deprecated
+
+- `LoaferManager` and `LoaferRunner`: run `LoaferDispatcher.dispatch_providers()` with `asyncio.run`, sharing one SQS client between the routes.
+
 ### Removed
 
 - **Breaking:** Passing `delete_message` to `sentry_handler` positionally, or passing it a custom `sentry_sdk` or `Hub`, deprecated in 7.0.0.

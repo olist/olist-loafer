@@ -21,21 +21,40 @@
 
 ## How to use
 
-A simple message forwader, from ``source-queue`` to ``destination-queue``:
+A simple message forwarder, from ``source-queue`` to ``destination-queue``, sharing
+one SQS client:
 
 ```python
+import asyncio
+
+from aiobotocore.session import get_session
+from loafer.dispatchers import LoaferDispatcher
 from loafer.ext.aws.handlers import SQSHandler
 from loafer.ext.aws.routes import SQSRoute
-from loafer.managers import LoaferManager
 
-routes = [
-    SQSRoute("source-queue", handler=SQSHandler("destination-queue")),
-]
+
+async def main() -> None:
+    async with get_session().create_client("sqs") as sqs_client:
+        routes = [
+            SQSRoute(
+                "source-queue",
+                {"client": sqs_client, "options": {"WaitTimeSeconds": 20}},
+                handler=SQSHandler("destination-queue", client=sqs_client),
+            ),
+        ]
+        dispatcher = LoaferDispatcher(routes)
+        try:
+            await dispatcher.dispatch_providers()
+        finally:
+            dispatcher.stop()
+
 
 if __name__ == "__main__":
-    manager = LoaferManager(routes)
-    manager.run()
+    asyncio.run(main())
 ```
+
+See [Running](docs/source/managers.rst) for how to stop on `SIGTERM` and tune the
+dispatcher.
 
 ## Agent Skills
 

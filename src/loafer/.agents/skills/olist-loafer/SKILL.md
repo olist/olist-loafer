@@ -1,6 +1,6 @@
 ---
 name: olist-loafer
-description: Official olist-loafer usage guidance. Use when writing, configuring or troubleshooting a loafer service, including SQSRoute and SNSQueueRoute, handlers and error handlers, message translators, custom providers, LoaferManager and LoaferDispatcher, the SQS and SNS handlers, and the Sentry error handler.
+description: Official olist-loafer usage guidance. Use when writing, configuring or troubleshooting a loafer service, including SQSRoute and SNSQueueRoute, handlers and error handlers, message translators, custom providers, running LoaferDispatcher with a shared SQS client, the SQS and SNS handlers, and the Sentry error handler.
 ---
 
 # olist-loafer
@@ -17,8 +17,9 @@ olist-loafer library itself unless the user asks to change the library.
 - Consume an SQS queue: `loafer.ext.aws.routes.SQSRoute`; for an SQS queue
   subscribed to an SNS topic, `loafer.ext.aws.routes.SNSQueueRoute`. See
   [Routes](#routes).
-- Run the service: `loafer.managers.LoaferManager(routes).run()`. See
-  [Running](#running).
+- Run the service: `await loafer.dispatchers.LoaferDispatcher(routes).dispatch_providers()`
+  under `asyncio.run`, with one aiobotocore SQS client shared by every route.
+  See [Running](#running).
 - A handler receives `(message, metadata)` and returns `True` to delete the
   message from the queue, or `False` to leave it there. See
   [Handlers](#handlers).
@@ -68,8 +69,10 @@ routes = [
   (such as `{}`, `[]` or `null`), the route raises `ValueError`, which goes to
   the error handler.
 
-A pre-built aiobotocore client is used as is, and loafer never closes it;
-manage its lifetime yourself:
+Pass every route the same aiobotocore client, as in [Running](#running):
+without one, the route creates and closes a client for every request it makes.
+A client given to loafer is used as is and never closed; manage its lifetime
+yourself:
 
 ```python
 SQSRoute("orders-queue", {"client": sqs_client}, handler=handle_order)
@@ -99,8 +102,9 @@ async def handle_order(message, metadata):
 - Synchronous handlers run in a thread, with the caller's context variables;
   prefer async handlers for I/O.
 - An object handler may define `stop()`; it is called when the service stops.
-- `SQSHandler("queue-name-or-url")` and `SNSHandler("topic-arn")` publish the
-  message, JSON-encoded, and return `True`. Subclass them and call
+- `SQSHandler("queue-name-or-url", client=sqs_client)` and
+  `SNSHandler("topic-arn", client=sns_client)` publish the message,
+  JSON-encoded, and return `True`. Subclass them and call
   `await self.publish(message, encoder=None)` to publish something else. Pass
   the full topic ARN to `SNSHandler`.
 
@@ -124,28 +128,71 @@ data, and returns `delete_message`, which is keyword-only.
 
 ## Running
 
+Open one aiobotocore SQS client, build the routes with it, and run a
+`LoaferDispatcher` with `asyncio.run`:
+
 ```python
-from loafer.managers import LoaferManager
+import asyncio
+import contextlib
+import signal
+
+from aiobotocore.session import get_session
+from loafer.dispatchers import LoaferDispatcher
+from loafer.ext.aws.routes import SQSRoute
+
+
+async def main() -> None:
+    # Stop on SIGTERM, as on SIGINT (Ctrl+C)
+    loop = asyncio.get_running_loop()
+    task = asyncio.current_task()
+    assert task is not None
+    signal.signal(signal.SIGTERM, lambda *_: loop.call_soon_threadsafe(task.cancel))
+
+    async with get_session().create_client("sqs") as sqs_client:
+        routes = [
+            SQSRoute(
+                "orders-queue",
+                {"client": sqs_client, "options": {"WaitTimeSeconds": 20}},
+                handler=handle_order,
+            ),
+            SQSRoute(
+                "refunds-queue",
+                {"client": sqs_client, "options": {"WaitTimeSeconds": 20}},
+                handler=handle_refund,
+            ),
+        ]
+        dispatcher = LoaferDispatcher(routes, workers=10, queue_size=100)
+        try:
+            await dispatcher.dispatch_providers()
+        finally:
+            dispatcher.stop()
+
 
 if __name__ == "__main__":
-    LoaferManager(routes, workers=10, queue_size=100).run()
+    # A stop by a signal is not an error
+    with contextlib.suppress(asyncio.CancelledError, KeyboardInterrupt):
+        asyncio.run(main())
 ```
 
-- `run()` blocks, running its own event loop until `SIGINT` or `SIGTERM`; do
-  not call it from inside a running event loop. It needs a platform with
-  `loop.add_signal_handler` (Linux or macOS, not Windows).
-- `run(forever=False)` fetches one batch from each route, processes it, and
-  stops, for scripts. It closes the event loop, so it runs only once per
-  process. `run(debug=True)` enables asyncio debug mode.
+- Build the routes inside the `async with` block, in a function that takes
+  the client (and any other shared client, such as an HTTP client for the
+  handlers), so that they never outlive it.
+- `dispatch_providers()` runs until it is cancelled. Cancelling it cancels the
+  messages being processed and leaves them in the queue. `dispatcher.stop()`
+  calls `stop()` on the providers and class-based handlers.
+- `asyncio.run` cancels the main task on `SIGINT`; the signal handler above
+  does the same on `SIGTERM`, which container platforms send to stop a
+  service. Suppressing `CancelledError` and `KeyboardInterrupt` around
+  `asyncio.run` makes such a stop exit with status 0, without a traceback.
+  The handler cancels the task through `loop.call_soon_threadsafe`, as
+  `asyncio.run` does for `SIGINT`, so that the event loop wakes up.
 - `workers` (default: the number of routes, at least 5) is how many messages
   are processed concurrently; `queue_size` (default: 10 per route) bounds the
   messages fetched but not yet processed.
-- To cancel slow messages, build the dispatcher yourself:
-  `LoaferDispatcher(routes, worker_timeout=30)` cancels a message's processing
-  after that many seconds and leaves it in the queue; `LoaferManager` does not
-  take this argument. From async code, run
-  `await dispatcher.dispatch_providers()` and call `dispatcher.stop()` on
-  shutdown.
+- `worker_timeout=30` cancels a message's processing after that many seconds
+  and leaves it in the queue.
+- `await dispatcher.dispatch_providers(forever=False)` fetches one batch from
+  each route, processes it, and returns, for scripts.
 - Logs go to the `loafer` logger, which has a `NullHandler`; configure
   logging in the application to see them.
 
@@ -189,5 +236,4 @@ there is nothing to fetch.
 - To test a route end to end, use a provider that returns a fixed list, or
   an SQS client pointed at a local endpoint (`endpoint_url`), and
   `await LoaferDispatcher(routes).dispatch_providers(forever=False)` in an
-  async test. Do not use `LoaferManager.run` in tests: it closes the event
-  loop, so a second call in the same process fails.
+  async test.

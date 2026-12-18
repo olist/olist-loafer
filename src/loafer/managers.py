@@ -3,10 +3,12 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import warnings
 from typing import TYPE_CHECKING, Any
 
+from ._compat import deprecated
 from .dispatchers import LoaferDispatcher
-from .runners import LoaferRunner
+from .runners import LoaferRunner  # type: ignore[deprecated]  # pyrefly: ignore[deprecated]
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -16,16 +18,22 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+@deprecated(
+    "LoaferManager is deprecated: run LoaferDispatcher.dispatch_providers() with asyncio.run(), "
+    "sharing one aiobotocore SQS client between the routes."
+)
 class LoaferManager:
     def __init__(
         self,
         routes: Sequence[Route],
-        runner: LoaferRunner | None = None,
+        runner: LoaferRunner | None = None,  # pyrefly: ignore[deprecated]
         queue_size: int | None = None,
         workers: int | None = None,
     ) -> None:
         if runner is None:
-            self.runner = LoaferRunner(on_stop_callback=self.on_loop__stop)
+            # Warn only about the deprecated manager, not about its runner too.
+            with warnings.catch_warnings(action="ignore", category=DeprecationWarning):
+                self.runner = LoaferRunner(on_stop_callback=self.on_loop__stop)  # pyrefly: ignore[deprecated]
         else:
             self.runner = runner
 

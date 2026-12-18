@@ -6,6 +6,13 @@ import pytest
 
 from loafer.runners import LoaferRunner
 
+pytestmark = pytest.mark.filterwarnings("ignore:LoaferRunner is deprecated:DeprecationWarning")
+
+
+def test_deprecated():
+    with pytest.warns(DeprecationWarning, match="LoaferRunner is deprecated"):
+        LoaferRunner()
+
 
 @mock.patch("loafer.runners.LoaferRunner.loop", new_callable=mock.PropertyMock)
 def test_runner_start(loop_mock):

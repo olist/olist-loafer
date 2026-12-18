@@ -27,16 +27,11 @@ Components
 
 The main components inside Loafer are:
 
-* **Manager**
-
-The manager is responsible to setup the event event loop and handle system errors.
-
-It prepares everything needed to run and starts the dispatcher.
-
-
 * **Dispatcher**
 
 The dispatcher starts the providers, schedules the message routing and message acknowledgment.
+
+Run it with ``asyncio.run``, see :doc:`managers`.
 
 
 * **Provider**
