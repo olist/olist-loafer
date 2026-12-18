@@ -4,9 +4,9 @@ import abc
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
 
-    from .types import Message
+    from .types import Message, SpanAttributes
 
 
 class AbstractProvider(abc.ABC):
@@ -27,6 +27,21 @@ class AbstractProvider(abc.ABC):
 
     async def message_not_processed(self, message: Message) -> None:  # noqa: B027
         """Perform actions when a message was not processed."""
+
+    def trace_attributes(self, message: Message) -> SpanAttributes:  # noqa: ARG002
+        """Return the OpenTelemetry attributes of the span that processes the message.
+
+        They should follow the semantic conventions for messaging, with at least
+        ``messaging.system.name`` and ``messaging.destination.name``.
+        """
+        return {}
+
+    def trace_carrier(self, message: Message) -> Mapping[str, str]:  # noqa: ARG002
+        """Return the headers of the message that carry its trace context.
+
+        The span that processes the message is a child of the span they describe.
+        """
+        return {}
 
     def stop(self) -> None:  # noqa: B027
         """Stop the provider.

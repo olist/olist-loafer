@@ -13,15 +13,19 @@ def create_mock_route(messages):
         fetch_messages=mock.AsyncMock(side_effect=[messages]),
         confirm_message=mock.AsyncMock(),
         message_not_processed=mock.AsyncMock(),
+        trace_attributes=mock.Mock(return_value={}),
+        trace_carrier=mock.Mock(return_value={}),
     )
 
     message_translator = mock.Mock(translate=mock.Mock(side_effect=[{"content": message} for message in messages]))
-    return mock.AsyncMock(
+    route = mock.AsyncMock(
         provider=provider,
         handler=mock.AsyncMock(),
         message_translator=message_translator,
         spec=Route,
     )
+    route.name = "route-name"
+    return route
 
 
 @pytest.fixture

@@ -8,6 +8,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- OpenTelemetry tracing, enabled when the packages of the `opentelemetry` extra are installed: the dispatcher processes every message in a `process` span, a child of the span that published it, and `SQSHandler` and `SNSHandler` publish in a span and send its trace context in the message attributes. Span names and attributes follow the semantic conventions for messaging.
+- `AbstractProvider.trace_attributes` and `AbstractProvider.trace_carrier`, for custom providers to describe their messages to the `process` span.
+
+### Changed
+
+- When the packages of the `opentelemetry` extra are installed, with or without the extra, `SQSProvider` adds the message attributes that carry the trace context (`traceparent`, `tracestate` and `baggage` by default) to `MessageAttributeNames`.
+
 ## [8.0.0] - 2026-12-18
 
 ### Added
