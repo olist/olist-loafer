@@ -40,8 +40,9 @@ if __name__ == "__main__":
 ## Agent Skills
 
 Following the [Library Skills](https://library-skills.io/) project, the installed
-package includes an Agent Skill under `loafer/.agents/skills/` to help coding agents
-work with the library: `olist-loafer`, to integrate and use it.
+package includes Agent Skills under `loafer/.agents/skills/` to help coding agents
+work with the library: `olist-loafer`, to integrate and use it, and
+`olist-loafer-upgrade`, to upgrade a project to a newer release.
 
 ## How to contribute
 

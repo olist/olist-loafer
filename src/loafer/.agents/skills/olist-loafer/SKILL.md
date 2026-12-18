@@ -120,8 +120,7 @@ report_error = sentry_handler(delete_message=False)
 ```
 
 `sentry_handler` sends the exception to Sentry, with the message as extra
-data, and returns `delete_message`. Pass `delete_message` by keyword only, and
-do not pass `sentry_sdk` or a `Hub`: both are deprecated.
+data, and returns `delete_message`, which is keyword-only.
 
 ## Running
 
