@@ -37,7 +37,7 @@ class LoaferRunner:
             logger.debug("loop.is_running=%s", self.loop.is_running())
             logger.debug("loop.is_closed=%s", self.loop.is_closed())
 
-    def prepare_stop(self, *args: Any) -> None:  # noqa: ARG002
+    def prepare_stop(self, *args: object) -> None:  # noqa: ARG002
         if self.loop.is_running():
             # signals loop.run_forever to exit in the next iteration
             self.loop.stop()

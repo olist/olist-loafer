@@ -27,7 +27,7 @@ class SQSProvider(AbstractProvider, BaseSQSClient):
         options: ReceiveMessageRequestQueueReceiveMessagesTypeDef | None = None,
         *,
         client: SQSClient,
-    ): ...
+    ) -> None: ...
 
     @overload
     def __init__(
@@ -35,7 +35,7 @@ class SQSProvider(AbstractProvider, BaseSQSClient):
         queue_name: str,
         options: ReceiveMessageRequestQueueReceiveMessagesTypeDef | None = None,
         **client_options: Unpack[ClientOptions],
-    ): ...
+    ) -> None: ...
 
     def __init__(
         self, queue_name: str, options: ReceiveMessageRequestQueueReceiveMessagesTypeDef | None = None, **kwargs: Any
@@ -56,6 +56,7 @@ class SQSProvider(AbstractProvider, BaseSQSClient):
         async with self.get_client() as client:
             await client.delete_message(QueueUrl=queue_url, ReceiptHandle=receipt)
 
+    @override
     async def fetch_messages(self) -> Iterable[Message]:
         logger.debug("fetching messages on %s", self.queue_name)
         queue_url: str = await self.get_queue_url(self.queue_name)
@@ -70,6 +71,7 @@ class SQSProvider(AbstractProvider, BaseSQSClient):
 
         return response.get("Messages", [])
 
+    @override
     def stop(self) -> None:
         logger.info("stopping %s", self)
         return super().stop()

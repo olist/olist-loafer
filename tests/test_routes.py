@@ -156,9 +156,6 @@ def test_route_stop_with_handler_stop(dummy_provider):
     assert handler.stop.called
 
 
-# FIXME: Improve all test_deliver* tests
-
-
 @pytest.mark.asyncio
 async def test_deliver(dummy_provider):
     attrs = {}

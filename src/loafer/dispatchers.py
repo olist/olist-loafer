@@ -54,7 +54,7 @@ class LoaferDispatcher:
 
         return confirm_message
 
-    async def _process_message(self, message: Any, route: Route) -> bool:
+    async def _process_message(self, message: Message, route: Route) -> bool:
         confirmation: bool = await self.dispatch_message(message, route)
         provider: AbstractProvider = route.provider
         if confirmation:

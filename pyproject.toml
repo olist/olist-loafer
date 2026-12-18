@@ -13,47 +13,86 @@ classifiers = [
   "Intended Audience :: Developers",
   "Natural Language :: English",
   "Operating System :: OS Independent",
+  "Programming Language :: Python",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: 3.15",
+  "Programming Language :: Python :: Implementation :: CPython",
   "Topic :: System :: Distributed Computing",
 ]
 dependencies = [
-  "asyncio-extensions (>=0.0.4)",
   "aiobotocore (>=2.0,<4)",
-  "types-aiobotocore[sqs,sns] (>=2.0,<4)",
-  "typing-extensions (>=4.0); python_version < '3.12'",
+  "asyncio-extensions (>=0.0.4)",
+  "botocore",
+  "types-aiobotocore[sns,sqs] (>=2.0,<4)",
+  "typing-extensions (>=4.0); python_version < '3.13'",
 ]
 dynamic = ["version"]
 
-[project.urls]
-Download = "https://github.com/olist/olist-loafer/releases"
-Repository = "https://github.com/olist/olist-loafer/"
-
 [project.optional-dependencies]
-sentry = ["sentry-sdk>=2.0"]
+sentry = ["sentry-sdk (>=2.0)"]
 
-[build-system]
-requires = ["hatchling>=1.27", "hatch-vcs>=0.5"]
-build-backend = "hatchling.build"
+[project.urls]
+Changelog = "https://github.com/olist/olist-loafer/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/olist/olist-loafer#readme"
+Download = "https://github.com/olist/olist-loafer/releases"
+Issues = "https://github.com/olist/olist-loafer/issues"
+Source = "https://github.com/olist/olist-loafer"
 
 [dependency-groups]
 dev = [
-  "coverage[toml]>=6.5",
-  "mypy",
+  "coverage[toml] (>=6.5)",
+  "deptry",
+  "pre-commit",
   "pytest",
   "pytest-asyncio",
   "pytest-deadfixtures",
+  "ruff",
+  { include-group = "types" },
+]
+types = [
+  "mypy",
+  "pyrefly",
 ]
 
-[tool.hatch.build.targets.sdist]
-exclude = ["/.devcontainer", "/.github", "/docs"]
+[build-system]
+requires = ["hatch-vcs", "hatchling"]
+build-backend = "hatchling.build"
+
+[tool.coverage.run]
+source_pkgs = ["loafer", "tests"]
+branch = true
+parallel = true
+
+[tool.coverage.paths]
+loafer = ["src/loafer", "*/olist-loafer/src/loafer"]
+tests = ["tests", "*/olist-loafer/tests"]
+
+[tool.coverage.report]
+exclude_lines = [
+  "no cov",
+  "if __name__ == .__main__.:",
+  "if TYPE_CHECKING:",
+]
+
+[tool.deptry]
+known_first_party = ["loafer"]
+extend_exclude = ["docs"]
+
+[tool.deptry.package_module_name_map]
+types-aiobotocore = ["types_aiobotocore_sns", "types_aiobotocore_sqs"]
+
+[tool.hatch]
+requires-hatch = ">=1.18.0"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/loafer"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/.agents", "/.claude", "/.devcontainer", "/.github", "/docs"]
 
 [tool.hatch.version]
 source = "vcs"
@@ -62,31 +101,117 @@ source = "vcs"
 features = ["sentry"]
 dependency-groups = ["dev"]
 
-[tool.hatch.envs.default.scripts]
-types = "mypy --install-types --non-interactive {args:src/loafer}"
+[tool.hatch.envs.hatch-check-code]
+dependencies = ["ruff"]
+
+[tool.hatch.envs.hatch-check-fmt]
+dependencies = ["ruff"]
+
+[tool.hatch.envs.hatch-check-types]
+features = ["sentry"]
+dependencies = []
+dependency-groups = ["types"]
+
+[tool.hatch.envs.hatch-check-types.scripts]
+check = [
+  "pyrefly check{env:HATCH_CHECK_TYPES_ARGS:} {args}",
+  "mypy {args}",
+]
 
 [tool.hatch.envs.hatch-test]
-extra-dependencies = [
-  "pytest-asyncio",
-  "pytest-deadfixtures",
-]
+features = ["sentry"]
+dependency-groups = ["dev"]
 
 [[tool.hatch.envs.hatch-test.matrix]]
 python = ["3.11", "3.12", "3.13", "3.14", "3.15"]
 
-[tool.hatch.envs.hatch-static-analysis]
-config-path = "ruff_defaults.toml"
-dependencies = ["ruff==0.14.6"]
-
 [tool.mypy]
 strict = true
+files = ["src"]
+enable_error_code = ["deprecated"]
 
-[tool.pytest.ini_options]
+[tool.pyrefly]
+project-includes = ["src"]
+preset = "strict"
+min-severity = "info"
+
+[tool.pytest]
 testpaths = ["tests"]
 asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
-extend = "ruff_defaults.toml"
+line-length = 120
+extend-exclude = ["docs"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = [
+  "ERA",
+  "YTT",
+  "ANN",
+  "ASYNC",
+  "S",
+  "BLE",
+  "FBT",
+  "B",
+  "A",
+  "COM",
+  "C4",
+  "DTZ",
+  "T10",
+  "EM",
+  "EXE",
+  "FIX",
+  "FA",
+  "INT",
+  "ISC",
+  "ICN",
+  "LOG",
+  "G",
+  "INP",
+  "PIE",
+  "T20",
+  "PT",
+  "Q",
+  "RSE",
+  "RET",
+  "SLF",
+  "SIM",
+  "SLOT",
+  "TID",
+  "TD",
+  "TC",
+  "ARG",
+  "PTH",
+  "FLY",
+  "I",
+  "C90",
+  "N",
+  "PERF",
+  "E",
+  "W",
+  "D",
+  "F",
+  "PGH",
+  "PL",
+  "UP",
+  "FURB",
+  "RUF",
+  "TRY",
+]
+# D1: public APIs are not documented with docstrings yet.
+ignore = ["COM812", "D1", "SIM105"]
+typing-modules = ["loafer._compat"]
+
+[tool.ruff.lint.extend-per-file-ignores]
+"tests/*" = ["ANN", "S101", "D"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "parents"
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+ignore-decorators = ["typing.overload"]

@@ -82,4 +82,4 @@ async def test_sentry_handler_with_positional_kw_delete_message() -> None:
         pytest.warns(DeprecationWarning, match="Hub"),
         pytest.raises(ValueError, match="delete_message"),
     ):
-        sentry_handler(sentry_sdk, True, delete_message=False)
+        sentry_handler(sentry_sdk, True, delete_message=False)  # noqa: FBT003

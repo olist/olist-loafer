@@ -1,5 +1,5 @@
 import logging
-from typing import Any
+from typing import cast
 
 from asyncio_extensions import asyncify
 
@@ -27,7 +27,7 @@ class Route:
         name: str = "default",
         message_translator: AbstractMessageTranslator | None = None,
         error_handler: ErrorHandler | None = None,
-    ):
+    ) -> None:
         self.name = name
 
         if not isinstance(provider, AbstractProvider):
@@ -47,17 +47,17 @@ class Route:
             raise TypeError(msg)
 
         if error_handler:
-            self._error_handler: AsyncErrorHandler | None = asyncify(error_handler)
+            self._error_handler: AsyncErrorHandler | None = cast("AsyncErrorHandler", asyncify(error_handler))
         else:
             self._error_handler = None
 
         self.handler: AsyncHandlerFunc
         self._handler_instance: Handler | None
         if callable(handler):
-            self.handler = asyncify(handler)
+            self.handler = cast("AsyncHandlerFunc", asyncify(handler))
             self._handler_instance = None
         elif isinstance(handler, Handler):
-            self.handler = asyncify(handler.handle)
+            self.handler = cast("AsyncHandlerFunc", asyncify(handler.handle))
             self._handler_instance = handler
         else:
             msg = f"handler must be a callable object or implement `handle` method: {handler!r}"
@@ -66,7 +66,7 @@ class Route:
     def __str__(self) -> str:
         return f"<{type(self).__name__}(name={self.name} provider={self.provider!r} handler={self.handler!r})>"
 
-    def apply_message_translator(self, message: Any) -> TranslatedMessage:
+    def apply_message_translator(self, message: Message) -> TranslatedMessage:
         processed_message: TranslatedMessage = {"content": message, "metadata": {}}
         if not self.message_translator:
             return processed_message

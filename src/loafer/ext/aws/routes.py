@@ -23,18 +23,18 @@ class _CustomProviderOptions(ClientOptions):
 
 
 class SQSRoute(Route):
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         provider_queue: str,
         provider_options: _ClientProviderOptions | _CustomProviderOptions | None = None,
         *,
         handler: HandlerFunc | Handler,
         name: str = "",
-        message_translator: AbstractMessageTranslator | None | EllipsisType = ...,
+        message_translator: AbstractMessageTranslator | EllipsisType | None = ...,
         error_handler: ErrorHandler | None = None,
-    ):
+    ) -> None:
         provider_options = provider_options or {}
-        provider = SQSProvider(provider_queue, **provider_options)
+        provider = SQSProvider(provider_queue, **provider_options)  # pyrefly: ignore[no-matching-overload]
 
         super().__init__(
             provider=provider,
@@ -46,18 +46,18 @@ class SQSRoute(Route):
 
 
 class SNSQueueRoute(Route):
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         provider_queue: str,
         provider_options: _ClientProviderOptions | _CustomProviderOptions | None = None,
         *,
         handler: HandlerFunc | Handler,
         name: str = "",
-        message_translator: AbstractMessageTranslator | None | EllipsisType = ...,
+        message_translator: AbstractMessageTranslator | EllipsisType | None = ...,
         error_handler: ErrorHandler | None = None,
-    ):
+    ) -> None:
         provider_options = provider_options or {}
-        provider = SQSProvider(provider_queue, **provider_options)
+        provider = SQSProvider(provider_queue, **provider_options)  # pyrefly: ignore[no-matching-overload]
 
         super().__init__(
             provider=provider,
