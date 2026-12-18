@@ -1,0 +1,68 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- An `olist-loafer` Agent Skill, following the [Library Skills](https://library-skills.io/) project, bundled with the package for integrating and using the library.
+- Support for Python 3.15.
+
+### Changed
+
+- Depend on `asyncio-extensions` to run synchronous handlers and to stop the dispatcher workers.
+
+### Removed
+
+- `loafer.exceptions.TerminateTaskGroup`, added in 7.1.0b1 for internal use.
+
+### Fixed
+
+- `loafer.ext.sentry` works with sentry-sdk 3, which removed `sentry_sdk.Hub`.
+- Require `typing-extensions` on Python 3.12, where `loafer` imports `deprecated` from it.
+
+## [7.1.0b1] - 2025-11-28
+
+### Added
+
+- A `worker_timeout` argument to `LoaferDispatcher` that cancels the processing of a message after that many seconds.
+- Support for Python 3.14.
+
+### Changed
+
+- The dispatcher stops its task group as recommended by `asyncio`.
+
+## [7.0.0] - 2025-04-02
+
+### Added
+
+- Type annotations, with a `py.typed` marker.
+
+### Changed
+
+- **Breaking:** `DeleteMessage` is a `BaseException`.
+- `sentry_handler` takes `delete_message` as a keyword argument.
+
+### Deprecated
+
+- Passing `delete_message` to `sentry_handler` positionally, or passing it a custom `sentry_sdk` or `Hub`.
+
+### Removed
+
+- **Breaking:** Support for Python 3.9 and 3.10.
+- **Breaking:** The SQS backoff factor.
+
+### Fixed
+
+- Synchronous handlers run with the caller's context variables.
+
+For earlier versions, see the [GitHub releases](https://github.com/olist/olist-loafer/releases).
+
+[unreleased]: https://github.com/olist/olist-loafer/compare/7.1.0b1...HEAD
+[7.1.0b1]: https://github.com/olist/olist-loafer/compare/7.0.0...7.1.0b1
+[7.0.0]: https://github.com/olist/olist-loafer/compare/6.3.0...7.0.0

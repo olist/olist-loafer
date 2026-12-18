@@ -33,7 +33,7 @@ Then you can automatically create an ``error_handler`` with the following code::
     from loafer.ext.sentry import sentry_handler
 
     sentry_sdk.init(...)
-    error_handler = sentry_handler(sentry_sdk, delete_message=True)
+    error_handler = sentry_handler(delete_message=True)
 
 
 The optional ``delete_message`` parameter controls the message acknowledgement

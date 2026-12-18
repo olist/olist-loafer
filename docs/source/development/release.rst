@@ -1,18 +1,6 @@
 Release
 -------
 
-To release a new version, a few steps are required:
-
-* Update version/release number in ``docs/source/conf.py``
-
-* Add entry to ``CHANGES.rst`` and documentation
-
-* Review changes in test requirements (``requirements/test.txt`` and ``setup.py``)
-
-* Test with ``python setup.py test`` and ``make test-cov``
-
-* Test build with ``make dist``
-
-* Commit changes
-
-* Release with ``make release``
+Releases are published on PyPI by the ``Build & Release`` workflow when a GitHub
+release is published. The steps, from the changelog to the release, are in
+`.agents/skills/release/SKILL.md <https://github.com/olist/olist-loafer/blob/main/.agents/skills/release/SKILL.md>`_.

@@ -1,7 +1,7 @@
-[![PyPI latest](https://img.shields.io/pypi/v/olist-loafer.svg?maxAge=2592000)](https://pypi.python.org/pypi/loafer)
-[![Python versions](https://img.shields.io/pypi/pyversions/olist-loafer.svg?maxAge=2592000)](https://pypi.python.org/pypi/loafer)
-[![License](https://img.shields.io/pypi/l/loafer.svg?maxAge=2592000)](https://pypi.python.org/pypi/olist-loafer)
-[![CircleCI](https://circleci.com/gh/olist/olist-loafer/tree/main.svg?style=svg)](https://circleci.com/gh/olist/olist-loafer/tree/main)
+[![PyPI latest](https://img.shields.io/pypi/v/olist-loafer.svg?maxAge=2592000)](https://pypi.org/project/olist-loafer/)
+[![Python versions](https://img.shields.io/pypi/pyversions/olist-loafer.svg?maxAge=2592000)](https://pypi.org/project/olist-loafer/)
+[![License](https://img.shields.io/pypi/l/olist-loafer.svg?maxAge=2592000)](https://pypi.org/project/olist-loafer/)
+[![CI](https://github.com/olist/olist-loafer/actions/workflows/tests.yml/badge.svg)](https://github.com/olist/olist-loafer/actions/workflows/tests.yml)
 [![Olist Sponsor](https://img.shields.io/badge/sponsor-olist-53b5f6.svg?style=flat-square)](http://opensource.olist.com/)
 
 
@@ -37,10 +37,13 @@ if __name__ == "__main__":
     manager.run()
 ```
 
+## Agent Skills
+
+Following the [Library Skills](https://library-skills.io/) project, the installed
+package includes an Agent Skill under `loafer/.agents/skills/` to help coding agents
+work with the library: `olist-loafer`, to integrate and use it.
+
 ## How to contribute
 
-Fork this repository, make changes and send us a pull request. We will review your changes and apply them. Before sending us your pull request please check if you wrote and ran tests:
-
-```bash
-make test
-```
+See [CONTRIBUTING.md](CONTRIBUTING.md). Notable changes are listed in
+[CHANGELOG.md](CHANGELOG.md).
