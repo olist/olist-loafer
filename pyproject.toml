@@ -47,7 +47,7 @@ dev = [
   "coverage[toml] (>=6.5)",
   "deptry",
   "pre-commit",
-  "pytest",
+  "pytest (>=9)",
   "pytest-asyncio",
   "pytest-deadfixtures",
   "ruff",
@@ -59,7 +59,7 @@ types = [
 ]
 
 [build-system]
-requires = ["hatch-vcs", "hatchling"]
+requires = ["hatch-vcs (>=0.5)", "hatchling (>=1.27)"]
 build-backend = "hatchling.build"
 
 [tool.coverage.run]
