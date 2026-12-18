@@ -18,12 +18,13 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Topic :: System :: Distributed Computing",
 ]
 dependencies = [
   "asyncio-extensions (>=0.0.4)",
-  "aiobotocore (~=2.0)",
-  "types-aiobotocore[sqs,sns] (~=2.0)",
+  "aiobotocore (>=2.0,<4)",
+  "types-aiobotocore[sqs,sns] (>=2.0,<4)",
   "typing-extensions (>=4.0); python_version < '3.12'",
 ]
 dynamic = ["version"]
@@ -71,7 +72,7 @@ extra-dependencies = [
 ]
 
 [[tool.hatch.envs.hatch-test.matrix]]
-python = ["3.11", "3.12", "3.13", "3.14"]
+python = ["3.11", "3.12", "3.13", "3.14", "3.15"]
 
 [tool.hatch.envs.hatch-static-analysis]
 config-path = "ruff_defaults.toml"
