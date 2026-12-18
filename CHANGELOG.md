@@ -12,10 +12,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - `olist-loafer` and `olist-loafer-upgrade` Agent Skills, following the [Library Skills](https://library-skills.io/) project, bundled with the package for integrating and using the library and for upgrading to a newer release.
 - Support for Python 3.15.
-- Support for aiobotocore 3.
 
 ### Changed
 
+- **Breaking:** Require aiobotocore 3.
 - **Breaking:** `SQSRoute` and `SNSQueueRoute` mark an omitted `message_translator` with a sentinel instead of `...`, so passing `message_translator=...` no longer selects the default translator.
 - Require `typing-extensions` 4.16 or newer on Python 3.14 and older, for `sentinel`.
 - Depend on `asyncio-extensions` to run synchronous handlers and to stop the dispatcher workers.
