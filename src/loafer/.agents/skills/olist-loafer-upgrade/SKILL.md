@@ -9,7 +9,7 @@ Find the sections for every release between the installed version and the
 target version, and apply them in order. For how to use the current APIs, see
 the `olist-loafer` skill.
 
-## Unreleased
+## 8.0.0
 
 ### aiobotocore 3 is required
 

@@ -8,6 +8,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [8.0.0] - 2026-12-18
+
 ### Added
 
 - `olist-loafer` and `olist-loafer-upgrade` Agent Skills, following the [Library Skills](https://library-skills.io/) project, bundled with the package for integrating and using the library and for upgrading to a newer release.
@@ -73,6 +75,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 For earlier versions, see the [GitHub releases](https://github.com/olist/olist-loafer/releases).
 
-[unreleased]: https://github.com/olist/olist-loafer/compare/7.1.0b1...HEAD
+[unreleased]: https://github.com/olist/olist-loafer/compare/8.0.0...HEAD
+[8.0.0]: https://github.com/olist/olist-loafer/compare/7.1.0b1...8.0.0
 [7.1.0b1]: https://github.com/olist/olist-loafer/compare/7.0.0...7.1.0b1
 [7.0.0]: https://github.com/olist/olist-loafer/compare/6.3.0...7.0.0
