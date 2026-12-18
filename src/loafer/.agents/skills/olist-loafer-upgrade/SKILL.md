@@ -1,6 +1,6 @@
 ---
 name: olist-loafer-upgrade
-description: Upgrade guidance for olist-loafer. Use when upgrading a project to a newer olist-loafer release, or when fixing code broken or warned about by such an upgrade, such as calls to the Sentry error handler sentry_handler or uses of LoaferManager.
+description: Upgrade guidance for olist-loafer. Use when upgrading a project to a newer olist-loafer release, or when fixing code broken or warned about by such an upgrade, such as calls to the Sentry error handler sentry_handler or uses of LoaferManager, or when resolving aiobotocore version conflicts.
 ---
 
 # olist-loafer upgrade
@@ -10,6 +10,27 @@ target version, and apply them in order. For how to use the current APIs, see
 the `olist-loafer` skill.
 
 ## Unreleased
+
+### aiobotocore 3 is required
+
+olist-loafer now depends on `aiobotocore>=3` (and `types-aiobotocore>=3`).
+Find pins of `aiobotocore`, `types-aiobotocore` and `types-aiobotocore-*`
+in the project's dependency files (`pyproject.toml`, `requirements*.txt`,
+lock files) and raise them to 3.0 or newer. Code that uses aiobotocore
+directly, beyond passing a client to loafer, must follow aiobotocore's own
+changelog for 3.0.
+
+Before:
+
+```toml
+dependencies = ["olist-loafer", "aiobotocore>=2.5,<3"]
+```
+
+After:
+
+```toml
+dependencies = ["olist-loafer", "aiobotocore>=3"]
+```
 
 ### `sentry_handler` takes only `delete_message`, by keyword
 
