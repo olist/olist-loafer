@@ -15,7 +15,13 @@ if sys.version_info >= (3, 13):
 else:
     from typing_extensions import deprecated
 
+if sys.version_info >= (3, 15):
+    from builtins import sentinel
+else:
+    from typing_extensions import sentinel
+
 __all__ = [
     "deprecated",
     "override",
+    "sentinel",
 ]

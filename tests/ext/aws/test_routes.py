@@ -1,3 +1,5 @@
+import pytest
+
 from loafer.ext.aws.message_translators import SNSMessageTranslator, SQSMessageTranslator
 from loafer.ext.aws.providers import SQSProvider
 from loafer.ext.aws.routes import SNSQueueRoute, SQSRoute
@@ -15,6 +17,8 @@ def test_sqs_route_keep_message_translator(dummy_handler):
     assert isinstance(route.message_translator, SNSMessageTranslator)
     route = SQSRoute("what", handler=dummy_handler, message_translator=None)
     assert route.message_translator is None
+    with pytest.raises(TypeError, match="invalid message translator instance"):
+        SQSRoute("what", handler=dummy_handler, message_translator=...)
 
 
 def test_sqs_route_keep_name(dummy_handler):
@@ -40,6 +44,8 @@ def test_sns_queue_route_keep_message_translator(dummy_handler):
     assert isinstance(route.message_translator, SQSMessageTranslator)
     route = SNSQueueRoute("what", handler=dummy_handler, message_translator=None)
     assert route.message_translator is None
+    with pytest.raises(TypeError, match="invalid message translator instance"):
+        SNSQueueRoute("what", handler=dummy_handler, message_translator=...)
 
 
 def test_sns_queue_route_keep_name(dummy_handler):

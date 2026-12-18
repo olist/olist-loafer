@@ -43,6 +43,31 @@ default_handler = sentry_handler()
 
 Keep `sentry_sdk.init(...)` where it is.
 
+### `message_translator=...` no longer selects the default translator
+
+`SQSRoute` and `SNSQueueRoute` used `...` as the default of
+`message_translator`; they now use a private sentinel. Passing `...`
+explicitly raises `TypeError: invalid message translator instance` when the
+route is created. Type checkers report these calls as well: the
+signature accepts only an `AbstractMessageTranslator` or `None`.
+
+Find these calls with
+`grep -rnE "message_translator\s*=\s*\.\.\." --include=*.py .`, or run mypy or
+Pyrefly, which also find `...` passed through a variable, and remove the
+argument to keep the default translator.
+
+Before:
+
+```python
+SQSRoute("orders-queue", handler=handle_order, message_translator=...)
+```
+
+After:
+
+```python
+SQSRoute("orders-queue", handler=handle_order)
+```
+
 ### `LoaferManager` and `LoaferRunner` are deprecated
 
 `loafer.managers.LoaferManager` and `loafer.runners.LoaferRunner` emit a
