@@ -4,16 +4,16 @@ Installation
 Requirements
 ------------
 
-Python 3.5+
-
-Note::
-
-    Some packages also needs python3.5-dev package (ubuntu) or similar
+Python 3.11+, on Linux or macOS.
 
 
 To install via pip::
 
-    $ pip install loafer
+    $ pip install olist-loafer
+
+To report errors to Sentry, install the ``sentry`` extra::
+
+    $ pip install olist-loafer[sentry]
 
 
 Basic configuration
