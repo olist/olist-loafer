@@ -92,7 +92,7 @@ requires-hatch = ">=1.18.0"
 packages = ["src/loafer"]
 
 [tool.hatch.build.targets.sdist]
-exclude = ["/.agents", "/.claude", "/.devcontainer", "/.github", "/docs"]
+exclude = ["/.agents", "/.claude", "/.github", "/docs"]
 
 [tool.hatch.version]
 source = "vcs"
