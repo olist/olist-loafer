@@ -20,10 +20,10 @@ class AbstractProvider(abc.ABC):
         This usually means we need to delete the message in the provider.
         """
 
-    async def message_not_processed(self, message: Message) -> None:
+    async def message_not_processed(self, message: Message) -> None:  # noqa: B027
         """Perform actions when a message was not processed."""
 
-    def stop(self) -> None:
+    def stop(self) -> None:  # noqa: B027
         """Stop the provider.
 
         If needed, the provider should perform clean-up actions.

@@ -29,10 +29,10 @@ from loafer.ext.aws.routes import SQSRoute
 from loafer.managers import LoaferManager
 
 routes = [
-    SQSRoute('source-queue', handler=SQSHandler('destination-queue')),
+    SQSRoute("source-queue", handler=SQSHandler("destination-queue")),
 ]
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     manager = LoaferManager(routes)
     manager.run()
 ```

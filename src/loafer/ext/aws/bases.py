@@ -40,17 +40,18 @@ class ClientOptions(TypedDict):
 class _BotoClient(Generic[ClientT]):
     boto_service_name: Literal["sns", "sqs"]
 
+    # Pyrefly does not match the constrained ClientT of this overload against the implementation.
     @overload
-    def __init__(self, *, client: ClientT): ...
+    def __init__(self, *, client: ClientT) -> None: ...  # pyrefly: ignore[inconsistent-overload]
 
     @overload
-    def __init__(self, **client_options: Unpack[ClientOptions]): ...
+    def __init__(self, **client_options: Unpack[ClientOptions]) -> None: ...
 
-    def __init__(self, *, client: ClientT | None = None, **client_options: Unpack[ClientOptions]):
-        if client:
-            self._client: ClientT = client
-        else:
-            self._client_options: ClientOptions = {
+    def __init__(self, *, client: ClientT | None = None, **client_options: Unpack[ClientOptions]) -> None:
+        self._client: ClientT | None = client or None
+        self._client_options: ClientOptions = {}
+        if not client:
+            self._client_options = {
                 "api_version": client_options.get("api_version"),
                 "aws_access_key_id": client_options.get("aws_access_key_id"),
                 "aws_secret_access_key": client_options.get("aws_secret_access_key"),
@@ -62,23 +63,23 @@ class _BotoClient(Generic[ClientT]):
             }
 
     def get_client(self) -> AbstractAsyncContextManager[ClientT, None]:
-        if hasattr(self, "_client"):
+        if self._client is not None:
             return nullcontext(self._client)
 
         return cast(
-            AbstractAsyncContextManager[ClientT, None],
+            "AbstractAsyncContextManager[ClientT, None]",
             get_default_session().create_client(self.boto_service_name, **self._client_options),
         )
 
 
 class BaseSQSClient(_BotoClient[SQSClient]):
-    boto_service_name: Literal["sqs"] = "sqs"
+    boto_service_name = "sqs"
 
     @overload
-    def __init__(self, *, client: SQSClient): ...
+    def __init__(self, *, client: SQSClient) -> None: ...
 
     @overload
-    def __init__(self, **client_options: Unpack[ClientOptions]): ...
+    def __init__(self, **client_options: Unpack[ClientOptions]) -> None: ...
 
     def __init__(self, **kwargs: Any):
         super().__init__(**kwargs)
@@ -86,7 +87,7 @@ class BaseSQSClient(_BotoClient[SQSClient]):
 
     async def get_queue_url(self, queue: str) -> str:
         if queue and (queue.startswith(("http://", "https://"))):
-            name = queue.split("/")[-1]
+            name = queue.rsplit("/", maxsplit=1)[-1]
             self._cached_queue_urls[name] = queue
             queue = name
 
@@ -99,7 +100,7 @@ class BaseSQSClient(_BotoClient[SQSClient]):
 
 
 class BaseSNSClient(_BotoClient[SNSClient]):
-    boto_service_name: Literal["sns"] = "sns"
+    boto_service_name = "sns"
 
     async def get_topic_arn(self, topic: str) -> str:
         arn_prefix = "arn:aws:sns:"

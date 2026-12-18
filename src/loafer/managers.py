@@ -23,7 +23,7 @@ class LoaferManager:
         runner: LoaferRunner | None = None,
         queue_size: int | None = None,
         workers: int | None = None,
-    ):
+    ) -> None:
         if runner is None:
             self.runner = LoaferRunner(on_stop_callback=self.on_loop__stop)
         else:
