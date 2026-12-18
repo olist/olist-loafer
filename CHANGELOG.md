@@ -16,6 +16,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **Breaking:** `SQSRoute` and `SNSQueueRoute` mark an omitted `message_translator` with a sentinel instead of `...`, so passing `message_translator=...` no longer selects the default translator.
+- Require `typing-extensions` 4.16 or newer on Python 3.14 and older, for `sentinel`.
 - Depend on `asyncio-extensions` to run synchronous handlers and to stop the dispatcher workers.
 
 ### Deprecated
