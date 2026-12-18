@@ -15,6 +15,11 @@ To report errors to Sentry, install the ``sentry`` extra::
 
     $ pip install olist-loafer[sentry]
 
+To trace messages with OpenTelemetry, install the ``opentelemetry`` extra (see
+:doc:`../tracing`)::
+
+    $ pip install olist-loafer[opentelemetry]
+
 
 Basic configuration
 -------------------

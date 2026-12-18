@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, Any, Generic, Literal, TypedDict, TypeVar, Unp
 
 from aiobotocore.session import get_session
 
+from loafer import _tracing
+
 if TYPE_CHECKING:
     from aiobotocore.session import AioSession
     from types_aiobotocore_sns import Client as SNSClient
@@ -103,6 +105,20 @@ class BaseSQSClient(_BotoClient["SQSClient"]):
 
         return self._cached_queue_urls[queue]
 
+    def _trace_attributes(self, queue: str) -> dict[str, str]:
+        if not _tracing.ENABLED:
+            return {}
+
+        name = queue.rsplit("/", maxsplit=1)[-1] if queue.startswith(("http://", "https://")) else queue
+        attributes = {
+            _tracing.MESSAGING_SYSTEM_NAME: _tracing.MessagingSystemNameValues.AWS_SQS.value,
+            _tracing.MESSAGING_DESTINATION_NAME: name,
+        }
+        queue_url = queue if queue != name else self._cached_queue_urls.get(name)
+        if queue_url:
+            attributes[_tracing.AWS_SQS_QUEUE_URL] = queue_url
+        return attributes
+
 
 class BaseSNSClient(_BotoClient["SNSClient"]):
     boto_service_name = "sns"
@@ -112,3 +128,13 @@ class BaseSNSClient(_BotoClient["SNSClient"]):
         if topic.startswith(arn_prefix):
             return topic
         return f"{arn_prefix}*:{topic}"
+
+    def _trace_attributes(self, topic_arn: str) -> dict[str, str]:
+        if not _tracing.ENABLED:
+            return {}
+
+        return {
+            _tracing.MESSAGING_SYSTEM_NAME: _tracing.MessagingSystemNameValues.AWS_SNS.value,
+            _tracing.MESSAGING_DESTINATION_NAME: topic_arn.rsplit(":", maxsplit=1)[-1],
+            _tracing.AWS_SNS_TOPIC_ARN: topic_arn,
+        }

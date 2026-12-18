@@ -10,6 +10,7 @@
 * Encourages decoupling from message providers and consumers
 * Easy to extend and customize
 * Easy error handling, including integration with sentry
+* OpenTelemetry tracing of every message, continuing the trace of its publisher
 * Easy to create one or multiple services
 * Generic Handlers
 * Amazon SQS integration
