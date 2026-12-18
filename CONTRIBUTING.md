@@ -22,6 +22,10 @@ macOS. Windows is not supported: `LoaferRunner` relies on `loop.add_signal_handl
   - `ext/aws/` integrates Amazon SQS and SNS through aiobotocore; `ext/sentry.py` is an
     error handler for the optional `sentry` extra. Never import `sentry_sdk` outside
     `ext/sentry.py`.
+  - `_tracing.py` traces message processing and publishing with OpenTelemetry, for the
+    optional `opentelemetry` extra, and does nothing without it. Never import
+    `opentelemetry` outside `_tracing.py`, and guard uses of the semantic convention
+    names it re-exports with `_tracing.ENABLED`.
   - `_compat.py` centralizes version-dependent imports (`override`, `deprecated`).
 - Tests live in `tests/`, mirroring the layout of `src/loafer/`.
 - `docs/` holds the Sphinx documentation.

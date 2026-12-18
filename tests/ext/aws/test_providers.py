@@ -1,8 +1,10 @@
+import json
 from unittest import mock
 
 import pytest
 from botocore.exceptions import BotoCoreError, ClientError
 
+from loafer import _tracing
 from loafer.exceptions import ProviderError
 from loafer.ext.aws.providers import SQSProvider
 
@@ -44,6 +46,38 @@ async def test_fetch_messages(mock_boto_session_sqs, boto_client_sqs):
             QueueUrl=await provider.get_queue_url("queue-name"),
             WaitTimeSeconds=options.get("WaitTimeSeconds"),
             MaxNumberOfMessages=options.get("MaxNumberOfMessages"),
+            MessageAttributeNames=["baggage", "traceparent", "tracestate"],
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("names", "expected"),
+    [
+        (["tenant", "traceparent"], ["tenant", "traceparent", "baggage", "tracestate"]),
+        (["All"], ["All"]),
+        ([".*"], [".*"]),
+    ],
+)
+async def test_fetch_messages_keeps_message_attribute_names(mock_boto_session_sqs, boto_client_sqs, names, expected):
+    with mock_boto_session_sqs:
+        provider = SQSProvider("queue-name", options={"MessageAttributeNames": names})
+        await provider.fetch_messages()
+
+        assert boto_client_sqs.receive_message.call_args == mock.call(
+            QueueUrl=await provider.get_queue_url("queue-name"), MessageAttributeNames=expected
+        )
+
+
+@pytest.mark.asyncio
+async def test_fetch_messages_without_tracing(mock_boto_session_sqs, boto_client_sqs, monkeypatch):
+    monkeypatch.setattr(_tracing, "ENABLED", False)
+    with mock_boto_session_sqs:
+        provider = SQSProvider("queue-name")
+        await provider.fetch_messages()
+
+        assert boto_client_sqs.receive_message.call_args == mock.call(
+            QueueUrl=await provider.get_queue_url("queue-name")
         )
 
 
@@ -61,6 +95,7 @@ async def test_fetch_messages_returns_empty(mock_boto_session_sqs, boto_client_s
             QueueUrl=await provider.get_queue_url("queue-name"),
             WaitTimeSeconds=options.get("WaitTimeSeconds"),
             MaxNumberOfMessages=options.get("MaxNumberOfMessages"),
+            MessageAttributeNames=["baggage", "traceparent", "tracestate"],
         )
 
 
@@ -84,3 +119,77 @@ async def test_fetch_messages_with_botocoreerror(mock_boto_session_sqs, boto_cli
         provider = SQSProvider("queue-name")
         with pytest.raises(ProviderError):
             await provider.fetch_messages()
+
+
+@pytest.mark.asyncio
+async def test_trace_attributes(mock_boto_session_sqs):
+    with mock_boto_session_sqs:
+        provider = SQSProvider("queue-name")
+        await provider.fetch_messages()
+
+    assert provider.trace_attributes({"MessageId": "message-id", "Body": "test"}) == {
+        "messaging.system.name": "aws.sqs",
+        "messaging.destination.name": "queue-name",
+        "messaging.message.id": "message-id",
+        "aws.sqs.queue.url": "https://sqs.us-east-1.amazonaws.com/123456789012/queue-name",
+    }
+
+
+def test_trace_attributes_with_queue_url():
+    queue_url = "https://sqs.us-east-1.amazonaws.com/123456789012/queue-name"
+    provider = SQSProvider(queue_url, client=mock.Mock())
+
+    assert provider.trace_attributes({"Body": "test"}) == {
+        "messaging.system.name": "aws.sqs",
+        "messaging.destination.name": "queue-name",
+        "aws.sqs.queue.url": queue_url,
+    }
+
+
+def test_trace_attributes_without_tracing(monkeypatch):
+    monkeypatch.setattr(_tracing, "ENABLED", False)
+    provider = SQSProvider("queue-name", client=mock.Mock())
+
+    assert provider.trace_attributes({"MessageId": "message-id"}) == {}
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ({"Body": "test"}, {}),
+        (
+            {
+                "Body": "test",
+                "MessageAttributes": {
+                    "traceparent": {"DataType": "String", "StringValue": "trace-parent"},
+                    "binary": {"DataType": "Binary", "BinaryValue": b"value"},
+                },
+            },
+            {"traceparent": "trace-parent"},
+        ),
+        (
+            {
+                "Body": json.dumps(
+                    {
+                        "Type": "Notification",
+                        "Message": "test",
+                        "MessageAttributes": {
+                            "traceparent": {"Type": "String", "Value": "trace-parent"},
+                            "binary": {"Type": "Binary", "Value": None},
+                        },
+                    }
+                )
+            },
+            {"traceparent": "trace-parent"},
+        ),
+        ({"Body": json.dumps({"MessageAttributes": {"traceparent": {"Type": "String", "Value": "body"}}})}, {}),
+        ({"Body": json.dumps(["MessageAttributes"])}, {}),
+        ({"Body": 'not json "MessageAttributes"'}, {}),
+        ({"Body": "[" * 200_000 + '"MessageAttributes"'}, {}),
+        ({"Body": json.dumps({"Type": "Notification", "MessageAttributes": "invalid"})}, {}),
+    ],
+)
+def test_trace_carrier(message, expected):
+    provider = SQSProvider("queue-name", client=mock.Mock())
+
+    assert provider.trace_carrier(message) == expected
