@@ -77,6 +77,14 @@ async def test_sqs_handler_publish_without_tracing(mock_boto_session_sqs, boto_c
 
 
 @pytest.mark.asyncio
+async def test_sqs_handler_publish_returns_the_client_response(boto_client_sqs):
+    boto_client_sqs.send_message.return_value = True
+    handler = SQSHandler("https://sqs.us-east-1.amazonaws.com/123456789012/queue-name", client=boto_client_sqs)
+
+    assert await handler.publish("message") is True
+
+
+@pytest.mark.asyncio
 async def test_sqs_handler_publish_without_queue_name():
     handler = SQSHandler()
     with pytest.raises(ValueError, match="missing queue_name attribute"):
@@ -165,6 +173,14 @@ async def test_sns_handler_publish_without_tracing(mock_boto_session_sns, boto_c
         MessageStructure="json",
         Message=json.dumps({"default": '"message"'}),
     )
+
+
+@pytest.mark.asyncio
+async def test_sns_handler_publish_returns_the_client_response(boto_client_sns):
+    boto_client_sns.publish.return_value = True
+    handler = SNSHandler("arn:aws:sns:whatever:topic-name", client=boto_client_sns)
+
+    assert await handler.publish("message") is True
 
 
 @pytest.mark.asyncio

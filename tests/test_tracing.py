@@ -162,6 +162,33 @@ async def test_process_span_builtin_error(span_exporter):
 
 
 @pytest.mark.asyncio
+async def test_process_span_error_without_description(span_exporter):
+    class HandlerError(Exception):
+        def __str__(self):
+            msg = "no description"
+            raise RuntimeError(msg)
+
+    def handler(message, metadata):  # noqa: ARG001
+        raise HandlerError
+
+    errors = []
+
+    def error_handler(exc_info, message):  # noqa: ARG001
+        errors.append(exc_info[0])
+        return True
+
+    provider = Provider([{"id": "message-id"}])
+    route = Route(provider, handler=handler, error_handler=error_handler)
+    await LoaferDispatcher([route]).dispatch_providers(forever=False)
+
+    (span,) = span_exporter.get_finished_spans()
+    assert span.attributes["error.type"] == f"{HandlerError.__module__}.{HandlerError.__qualname__}"
+    assert span.status.status_code is trace.StatusCode.ERROR
+    assert errors == [HandlerError]
+    assert provider.confirmed == [{"id": "message-id"}]
+
+
+@pytest.mark.asyncio
 async def test_process_span_delete_message_is_not_an_error(span_exporter):
     def handler(message, metadata):  # noqa: ARG001
         raise DeleteMessage
@@ -200,7 +227,7 @@ async def test_process_span_disabled(span_exporter, monkeypatch):
 def test_send_span(span_exporter):
     attributes = {"messaging.system.name": "aws.sqs", "messaging.destination.name": "queue-name"}
     with _tracing.send_span("send", attributes) as carrier:
-        _tracing.set_message_id("message-id")
+        _tracing.set_message_id({"MessageId": "message-id"})
 
     (span,) = span_exporter.get_finished_spans()
     assert span.name == "send queue-name"
@@ -213,6 +240,15 @@ def test_send_span(span_exporter):
         "messaging.message.id": "message-id",
     }
     assert carrier["traceparent"].startswith(f"00-{span.context.trace_id:032x}-{span.context.span_id:016x}-")
+
+
+@pytest.mark.parametrize("response", [True, None, {}, {"MessageId": None}])
+def test_send_span_without_message_id(span_exporter, response):
+    with _tracing.send_span("send", {"messaging.destination.name": "queue-name"}):
+        _tracing.set_message_id(response)
+
+    (span,) = span_exporter.get_finished_spans()
+    assert "messaging.message.id" not in span.attributes
 
 
 def test_send_span_error(span_exporter):
@@ -233,7 +269,7 @@ def test_send_span_disabled(span_exporter, monkeypatch):
     monkeypatch.setattr(_tracing, "ENABLED", False)
 
     with _tracing.send_span("send", {"messaging.destination.name": "queue-name"}) as carrier:
-        _tracing.set_message_id("message-id")
+        _tracing.set_message_id({"MessageId": "message-id"})
 
     assert carrier == {}
     assert span_exporter.get_finished_spans() == ()
