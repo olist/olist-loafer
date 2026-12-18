@@ -19,6 +19,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Breaking:** `SQSRoute` and `SNSQueueRoute` mark an omitted `message_translator` with a sentinel instead of `...`, so passing `message_translator=...` no longer selects the default translator.
 - Require `typing-extensions` 4.16 or newer on Python 3.14 and older, for `sentinel`.
 - Depend on `asyncio-extensions` to run synchronous handlers and to stop the dispatcher workers.
+- **Breaking:** No longer depend on `types-aiobotocore`, which is only needed for type checking.
+- Import `aiobotocore.session` lazily on Python 3.15, until the first client is created without `client=`.
 
 ### Deprecated
 

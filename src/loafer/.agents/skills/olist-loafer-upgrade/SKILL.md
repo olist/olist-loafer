@@ -1,6 +1,6 @@
 ---
 name: olist-loafer-upgrade
-description: Upgrade guidance for olist-loafer. Use when upgrading a project to a newer olist-loafer release, or when fixing code broken or warned about by such an upgrade, such as calls to the Sentry error handler sentry_handler or uses of LoaferManager, or when resolving aiobotocore version conflicts.
+description: Upgrade guidance for olist-loafer. Use when upgrading a project to a newer olist-loafer release, or when fixing code broken or warned about by such an upgrade, such as calls to the Sentry error handler sentry_handler or uses of LoaferManager, or when resolving aiobotocore version conflicts or missing types_aiobotocore stubs.
 ---
 
 # olist-loafer upgrade
@@ -13,7 +13,7 @@ the `olist-loafer` skill.
 
 ### aiobotocore 3 is required
 
-olist-loafer now depends on `aiobotocore>=3` (and `types-aiobotocore>=3`).
+olist-loafer now depends on `aiobotocore>=3`.
 Find pins of `aiobotocore`, `types-aiobotocore` and `types-aiobotocore-*`
 in the project's dependency files (`pyproject.toml`, `requirements*.txt`,
 lock files) and raise them to 3.0 or newer. Code that uses aiobotocore
@@ -30,6 +30,31 @@ After:
 
 ```toml
 dependencies = ["olist-loafer", "aiobotocore>=3"]
+```
+
+### `types-aiobotocore` is no longer installed with olist-loafer
+
+olist-loafer no longer depends on `types-aiobotocore`; it imports the stubs
+only while type checking. Projects that annotate their own code with
+`types_aiobotocore_sqs` or `types_aiobotocore_sns` types, or that want type
+checkers to see loafer's client annotations, must install the stubs
+themselves. Find the imports with
+`grep -rn "types_aiobotocore" --include=*.py .`, and add
+`types-aiobotocore[sns,sqs]>=3` to the project's type-checking or development
+dependencies.
+
+Before:
+
+```toml
+[dependency-groups]
+dev = ["mypy"]
+```
+
+After:
+
+```toml
+[dependency-groups]
+dev = ["mypy", "types-aiobotocore[sns,sqs]>=3"]
 ```
 
 ### `sentry_handler` takes only `delete_message`, by keyword

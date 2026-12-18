@@ -29,6 +29,9 @@ olist-loafer library itself unless the user asks to change the library.
   `olist-loafer[sentry]` extra. See [Error handlers](#error-handlers).
 - Forward messages to another queue or topic:
   `loafer.ext.aws.handlers.SQSHandler` and `SNSHandler`.
+- Type-check the aiobotocore clients loafer accepts: install
+  `types-aiobotocore[sns,sqs]` in the project's type-checking dependencies;
+  olist-loafer does not install the stubs.
 
 ## Routes
 

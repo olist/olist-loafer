@@ -1,9 +1,14 @@
+from __future__ import annotations
+
 import json
 import logging
+from typing import TYPE_CHECKING
 
 from loafer._compat import override
 from loafer.message_translators import AbstractMessageTranslator
-from loafer.types import Message, TranslatedMessage
+
+if TYPE_CHECKING:
+    from loafer.types import Message, TranslatedMessage
 
 logger = logging.getLogger(__name__)
 

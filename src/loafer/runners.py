@@ -1,12 +1,16 @@
+from __future__ import annotations
+
 import asyncio
 import logging
 import signal
-from collections.abc import Callable
 from concurrent.futures import CancelledError
 from contextlib import suppress
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ._compat import deprecated
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
 

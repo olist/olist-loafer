@@ -1,16 +1,20 @@
+from __future__ import annotations
+
 import json
 import logging
-from collections.abc import Callable
-from typing import Any, Unpack, overload
-
-from types_aiobotocore_sns import Client as SNSClient
-from types_aiobotocore_sns.type_defs import PublishResponseTypeDef
-from types_aiobotocore_sqs import Client as SQSClient
-from types_aiobotocore_sqs.type_defs import SendMessageResultTypeDef
-
-from loafer.types import Message, Metadata
+from typing import TYPE_CHECKING, Any, Unpack, overload
 
 from .bases import BaseSNSClient, BaseSQSClient, ClientOptions
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from types_aiobotocore_sns import Client as SNSClient
+    from types_aiobotocore_sns.type_defs import PublishResponseTypeDef
+    from types_aiobotocore_sqs import Client as SQSClient
+    from types_aiobotocore_sqs.type_defs import SendMessageResultTypeDef
+
+    from loafer.types import Message, Metadata
 
 logger = logging.getLogger(__name__)
 

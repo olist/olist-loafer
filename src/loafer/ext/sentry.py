@@ -1,6 +1,11 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import sentry_sdk
 
-from loafer.types import ErrorHandler, ExcInfo, Message
+if TYPE_CHECKING:
+    from loafer.types import ErrorHandler, ExcInfo, Message
 
 
 def sentry_handler(*, delete_message: bool = False) -> ErrorHandler:

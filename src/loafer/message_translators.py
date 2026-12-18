@@ -1,7 +1,11 @@
+from __future__ import annotations
+
 import abc
 import logging
+from typing import TYPE_CHECKING
 
-from .types import Message, TranslatedMessage
+if TYPE_CHECKING:
+    from .types import Message, TranslatedMessage
 
 logger = logging.getLogger(__name__)
 

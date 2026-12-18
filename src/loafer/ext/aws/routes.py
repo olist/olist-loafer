@@ -1,27 +1,31 @@
-from typing import NotRequired, TypedDict, overload
+from __future__ import annotations
 
-from types_aiobotocore_sqs import Client as SQSClient
-from types_aiobotocore_sqs.type_defs import ReceiveMessageRequestQueueReceiveMessagesTypeDef
+from typing import TYPE_CHECKING, TypedDict, overload
 
 from loafer._compat import sentinel
-from loafer.message_translators import AbstractMessageTranslator
 from loafer.routes import Route
-from loafer.types import ErrorHandler, Handler, HandlerFunc
 
 from .bases import ClientOptions
 from .message_translators import SNSMessageTranslator, SQSMessageTranslator
 from .providers import SQSProvider
 
+if TYPE_CHECKING:
+    from types_aiobotocore_sqs import Client as SQSClient
+    from types_aiobotocore_sqs.type_defs import ReceiveMessageRequestQueueReceiveMessagesTypeDef
+
+    from loafer.message_translators import AbstractMessageTranslator
+    from loafer.types import ErrorHandler, Handler, HandlerFunc
+
 _DEFAULT = sentinel("_DEFAULT")
 
 
-class _ClientProviderOptions(TypedDict):
-    options: NotRequired[ReceiveMessageRequestQueueReceiveMessagesTypeDef]
-    client: NotRequired[SQSClient]
+class _ClientProviderOptions(TypedDict, total=False):
+    options: ReceiveMessageRequestQueueReceiveMessagesTypeDef
+    client: SQSClient
 
 
-class _CustomProviderOptions(ClientOptions):
-    options: NotRequired[ReceiveMessageRequestQueueReceiveMessagesTypeDef]
+class _CustomProviderOptions(ClientOptions, total=False):
+    options: ReceiveMessageRequestQueueReceiveMessagesTypeDef
 
 
 class SQSRoute(Route):
