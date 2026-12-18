@@ -64,8 +64,9 @@ routes = [
   `SNSQueueRoute` unwraps the SNS envelope and decodes its `Message` as JSON
   (`SNSMessageTranslator`). Pass `message_translator=None` to receive the raw
   SQS message, or another `AbstractMessageTranslator`.
-- When a translator cannot decode a message, the route raises `ValueError`,
-  which goes to the error handler.
+- When a translator cannot decode a message, or the decoded content is falsy
+  (such as `{}`, `[]` or `null`), the route raises `ValueError`, which goes to
+  the error handler.
 
 A pre-built aiobotocore client is used as is, and loafer never closes it;
 manage its lifetime yourself:
@@ -135,8 +136,8 @@ if __name__ == "__main__":
   not call it from inside a running event loop. It needs a platform with
   `loop.add_signal_handler` (Linux or macOS, not Windows).
 - `run(forever=False)` fetches one batch from each route, processes it, and
-  stops: useful in tests and scripts. `run(debug=True)` enables asyncio debug
-  mode.
+  stops, for scripts. It closes the event loop, so it runs only once per
+  process. `run(debug=True)` enables asyncio debug mode.
 - `workers` (default: the number of routes, at least 5) is how many messages
   are processed concurrently; `queue_size` (default: 10 per route) bounds the
   messages fetched but not yet processed.
@@ -188,4 +189,6 @@ there is nothing to fetch.
 - Call the handler directly with a message and metadata, without loafer.
 - To test a route end to end, use a provider that returns a fixed list, or
   an SQS client pointed at a local endpoint (`endpoint_url`), and
-  `LoaferManager(routes).run(forever=False)`.
+  `await LoaferDispatcher(routes).dispatch_providers(forever=False)` in an
+  async test. Do not use `LoaferManager.run` in tests: it closes the event
+  loop, so a second call in the same process fails.
