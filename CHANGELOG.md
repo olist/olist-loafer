@@ -10,7 +10,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
-- An `olist-loafer` Agent Skill, following the [Library Skills](https://library-skills.io/) project, bundled with the package for integrating and using the library.
+- `olist-loafer` and `olist-loafer-upgrade` Agent Skills, following the [Library Skills](https://library-skills.io/) project, bundled with the package for integrating and using the library and for upgrading to a newer release.
 - Support for Python 3.15.
 - Support for aiobotocore 3.
 
@@ -20,6 +20,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Removed
 
+- **Breaking:** Passing `delete_message` to `sentry_handler` positionally, or passing it a custom `sentry_sdk` or `Hub`, deprecated in 7.0.0.
 - `loafer.exceptions.TerminateTaskGroup`, added in 7.1.0b1 for internal use.
 
 ### Fixed

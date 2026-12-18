@@ -50,36 +50,3 @@ async def test_sentry_handler_delete_message(should_delete_message: bool) -> Non
     delete_message: bool = await _run(handler)
 
     assert delete_message == should_delete_message
-
-
-async def test_sentry_handler_with_custom_hub() -> None:
-    """Test if passing a custom hub is deprecated."""
-    with pytest.warns(DeprecationWarning, match="Hub"):
-        handler: AsyncErrorHandler = sentry_handler(sentry_sdk)
-
-    delete_message: bool = await _run(handler)
-
-    assert delete_message is False
-
-
-@pytest.mark.parametrize("should_delete_message", [True, False])
-async def test_sentry_handler_with_positional_delete_message(should_delete_message: bool) -> None:  # noqa: FBT001
-    """Test if passing delete_message as positional arugment is deprecated."""
-    with (
-        pytest.warns(DeprecationWarning, match="delete_message"),
-        pytest.warns(DeprecationWarning, match="Hub"),
-    ):
-        handler: AsyncErrorHandler = sentry_handler(sentry_sdk, should_delete_message)
-
-    delete_message: bool = await _run(handler)
-
-    assert delete_message == should_delete_message
-
-
-async def test_sentry_handler_with_positional_kw_delete_message() -> None:
-    """Test if passing delete_message as positional arugment is deprecated."""
-    with (
-        pytest.warns(DeprecationWarning, match="Hub"),
-        pytest.raises(ValueError, match="delete_message"),
-    ):
-        sentry_handler(sentry_sdk, True, delete_message=False)  # noqa: FBT003
