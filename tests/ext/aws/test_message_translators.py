@@ -32,6 +32,13 @@ def test_sqs_metadata_extract(sqs_translator):
     assert metadata["whatever"] == "whatever"
 
 
+def test_translate_sqs_keeps_original_message(sqs_translator):
+    original = {"Body": json.dumps("some-content"), "whatever": "whatever"}
+    content = sqs_translator.translate(original)
+    assert content["metadata"] == {"whatever": "whatever"}
+    assert original == {"Body": json.dumps("some-content"), "whatever": "whatever"}
+
+
 @pytest.fixture(params=[{"invalid": "format"}, "invalid format", 42, {}, [], (), ""])
 def parametrize_invalid_messages(request):
     return request.param
