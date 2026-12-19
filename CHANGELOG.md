@@ -8,6 +8,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- `SQSMessageTranslator` no longer removes `Body` from the original message, so error handlers receive the complete message.
+
 ## [8.0.0] - 2026-12-18
 
 ### Added

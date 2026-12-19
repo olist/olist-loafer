@@ -29,8 +29,8 @@ class SQSMessageTranslator(AbstractMessageTranslator):
             logger.exception("error=%r, message=%r", exc, message)  # noqa: TRY401
             return translated
 
-        message.pop("Body")
         translated["metadata"].update(message)
+        translated["metadata"].pop("Body")
         return translated
 
 
