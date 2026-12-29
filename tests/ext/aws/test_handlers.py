@@ -65,6 +65,19 @@ async def test_sqs_handler_publish_traced(mock_boto_session_sqs, boto_client_sqs
 
 
 @pytest.mark.asyncio
+async def test_sqs_handler_publish_with_too_many_trace_fields(mock_boto_session_sqs, boto_client_sqs):
+    carrier = {f"field-{number}": "value" for number in range(11)}
+    handler = SQSHandler("queue-name")
+    with mock_boto_session_sqs, mock.patch.object(_tracing, "send_span") as send_span:
+        send_span.return_value.__enter__.return_value = carrier
+        assert await handler.publish("message")
+
+        assert boto_client_sqs.send_message.call_args == mock.call(
+            QueueUrl=await handler.get_queue_url("queue-name"), MessageBody='"message"'
+        )
+
+
+@pytest.mark.asyncio
 async def test_sqs_handler_publish_without_tracing(mock_boto_session_sqs, boto_client_sqs, monkeypatch):
     monkeypatch.setattr(_tracing, "ENABLED", False)
     handler = SQSHandler("queue-name")

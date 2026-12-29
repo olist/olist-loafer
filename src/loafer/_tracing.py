@@ -159,7 +159,11 @@ def send_span(operation: str, attributes: SpanAttributes) -> Generator[dict[str,
         record_exception=False,
         set_status_on_exception=False,
     ):
-        propagate.inject(carrier)
+        injected: dict[str, str] = {}
+        propagate.inject(injected)
+        # Some propagators also write one header per baggage entry, which the consumers do not ask for.
+        fields = propagate.get_global_textmap().fields
+        carrier.update({name: value for name, value in injected.items() if name in fields})
         try:
             yield carrier
         except BaseException as exc:
