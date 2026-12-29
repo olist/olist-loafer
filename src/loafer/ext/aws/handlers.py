@@ -21,7 +21,15 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+# SQS and SNS reject a message with more attributes.
+_MAX_MESSAGE_ATTRIBUTES = 10
+
+
 def _message_attributes(carrier: dict[str, str]) -> dict[str, MessageAttributeValueTypeDef]:
+    if len(carrier) > _MAX_MESSAGE_ATTRIBUTES:
+        logger.warning("the trace context is not sent, it has more than %d fields", _MAX_MESSAGE_ATTRIBUTES)
+        return {}
+
     return {name: {"DataType": "String", "StringValue": value} for name, value in carrier.items()}
 
 

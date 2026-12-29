@@ -1,7 +1,8 @@
 import asyncio
 
 import pytest
-from opentelemetry import baggage, trace
+from opentelemetry import baggage, propagate, trace
+from opentelemetry.propagators.textmap import TextMapPropagator
 
 from loafer import _tracing
 from loafer.dispatchers import LoaferDispatcher
@@ -249,6 +250,26 @@ def test_send_span_without_message_id(span_exporter, response):
 
     (span,) = span_exporter.get_finished_spans()
     assert "messaging.message.id" not in span.attributes
+
+
+def test_send_span_only_sends_the_propagation_fields(monkeypatch):
+    class Propagator(TextMapPropagator):
+        fields = frozenset({"traceparent"})
+
+        def extract(self, carrier, context=None, getter=None):  # noqa: ARG002
+            return context
+
+        def inject(self, carrier, context=None, setter=None):  # noqa: ARG002
+            carrier["traceparent"] = "trace-parent"
+            carrier["baggage-tenant"] = "olist"
+
+    monkeypatch.setattr(propagate, "get_global_textmap", Propagator)
+    monkeypatch.setattr(propagate, "inject", Propagator().inject)
+
+    with _tracing.send_span("send", {"messaging.destination.name": "queue-name"}) as carrier:
+        pass
+
+    assert carrier == {"traceparent": "trace-parent"}
 
 
 def test_send_span_error(span_exporter):
