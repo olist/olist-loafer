@@ -8,6 +8,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [8.1.0] - 2026-12-30
+
 ### Added
 
 - OpenTelemetry tracing, enabled when the packages of the `opentelemetry` extra are installed: the dispatcher processes every message in a `process` span, a child of the span that published it, and `SQSHandler` and `SNSHandler` publish in a span and send its trace context in the message attributes. Span names and attributes follow the semantic conventions for messaging.
@@ -88,7 +90,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 For earlier versions, see the [GitHub releases](https://github.com/olist/olist-loafer/releases).
 
-[unreleased]: https://github.com/olist/olist-loafer/compare/8.0.0...HEAD
+[unreleased]: https://github.com/olist/olist-loafer/compare/8.1.0...HEAD
+[8.1.0]: https://github.com/olist/olist-loafer/compare/8.0.0...8.1.0
 [8.0.0]: https://github.com/olist/olist-loafer/compare/7.1.0b1...8.0.0
 [7.1.0b1]: https://github.com/olist/olist-loafer/compare/7.0.0...7.1.0b1
 [7.0.0]: https://github.com/olist/olist-loafer/compare/6.3.0...7.0.0
