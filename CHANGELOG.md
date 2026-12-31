@@ -8,6 +8,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- `SNSHandler` accepts topic ARNs of other partitions, such as `arn:aws-cn:sns:...`, instead of treating them as topic names.
+
 ## [8.1.0] - 2026-12-30
 
 ### Added

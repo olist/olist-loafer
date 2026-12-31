@@ -124,10 +124,10 @@ class BaseSNSClient(_BotoClient["SNSClient"]):
     boto_service_name = "sns"
 
     async def get_topic_arn(self, topic: str) -> str:
-        arn_prefix = "arn:aws:sns:"
-        if topic.startswith(arn_prefix):
+        # A topic name has no colons, and the partition is not always "aws", e.g. "arn:aws-cn:sns:..."
+        if topic.startswith("arn:"):
             return topic
-        return f"{arn_prefix}*:{topic}"
+        return f"arn:aws:sns:*:{topic}"
 
     def _trace_attributes(self, topic_arn: str) -> dict[str, str]:
         if not _tracing.ENABLED:

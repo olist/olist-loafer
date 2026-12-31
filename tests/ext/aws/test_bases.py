@@ -107,6 +107,13 @@ async def test_get_topic_arn_using_topic_name(base_sns_client):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("partition", ["aws-cn", "aws-us-gov"])
+async def test_get_topic_arn_with_arn_of_other_partition(base_sns_client, partition):
+    topic = f"arn:{partition}:sns:region:id:topic-name"
+    assert await base_sns_client.get_topic_arn(topic) == topic
+
+
+@pytest.mark.asyncio
 async def test_cache_get_topic_arn_with_arn(base_sns_client):
     arn = await base_sns_client.get_topic_arn("arn:aws:sns:whatever:topic-name")
     assert arn == "arn:aws:sns:whatever:topic-name"
